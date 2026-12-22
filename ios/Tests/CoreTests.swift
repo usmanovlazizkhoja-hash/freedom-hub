@@ -66,7 +66,7 @@ final class CoreTests: XCTestCase {
         XCTAssertFalse(first.saveFailed)
 
         let second = library()
-        XCTAssertEqual(second.favorites.map(\.id), ["facebook", "youtube", own.id, "telegram"])
+        XCTAssertEqual(second.favorites.map(\.id), ["facebook", "youtube", "tiktok", own.id, "telegram"])
         XCTAssertEqual(second.service(own.id)?.name, "example.com")
         XCTAssertEqual(second.history.count, 1)
         XCTAssertEqual(second.services.filter { $0.matches("ютуб") }.count, 0)
@@ -76,6 +76,16 @@ final class CoreTests: XCTestCase {
         XCTAssertNil(second.service(own.id))
         XCTAssertTrue(second.history.isEmpty)
         XCTAssertFalse(second.favorites.contains { $0.id == own.id })
+    }
+
+    func testUpdateOffersTikTokOnce() throws {
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        // The file as version 0.2.0 and 0.3.0 wrote it.
+        try Data(#"{"favorites":["instagram","facebook","youtube","telegram"],"own":[],"history":[],"tabs":[]}"#.utf8).write(to: file)
+        let updated = library()
+        XCTAssertEqual(updated.favorites.map(\.id), ["instagram", "facebook", "youtube", "tiktok", "telegram"])
+        updated.toggleFavorite(updated.service("tiktok")!)
+        XCTAssertFalse(library().favorites.contains { $0.id == "tiktok" })
     }
 
     func testHistoryJoinsRepeatsAndHasALimit() {

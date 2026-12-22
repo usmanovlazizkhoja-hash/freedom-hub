@@ -22,11 +22,16 @@ final class Library {
     static let historyLimit = 1000
 
     private struct Content: Codable {
-        var favorites: [String] = ["instagram", "facebook", "youtube", "telegram"]
+        var favorites: [String] = ["instagram", "facebook", "youtube", "tiktok", "telegram"]
         var own: [Service] = []
         var history: [Visit] = []
         var tabs: [SavedTab] = []
+        /// Favourites that a new version has already offered. Absent in files of 0.3.0 and older.
+        var offered: [String]? = Library.newFavorites
     }
+
+    /// Put among the favourites once after an update. Whoever removes them does not get them back.
+    private static let newFavorites = ["tiktok"]
 
     let catalog: [Service]
     private var content = Content()
@@ -40,12 +45,22 @@ final class Library {
         guard let data = try? Data(contentsOf: self.file) else { return }
         if let saved = try? JSONDecoder().decode(Content.self, from: data) {
             content = saved
+            offerNewFavorites()
         } else {
             // Keep the unreadable file instead of overwriting it with the next save.
             let copy = self.file.deletingLastPathComponent().appending(path: "library-damaged.json")
             try? FileManager.default.removeItem(at: copy)
             try? FileManager.default.moveItem(at: self.file, to: copy)
         }
+    }
+
+    private func offerNewFavorites() {
+        let offered = content.offered ?? []
+        let new = Self.newFavorites.filter { !offered.contains($0) }
+        guard !new.isEmpty else { return }
+        content.favorites.insert(contentsOf: new.filter { !content.favorites.contains($0) }, at: min(3, content.favorites.count))
+        content.offered = offered + new
+        save()
     }
 
     var services: [Service] { content.own + catalog }

@@ -21,10 +21,12 @@ data class SavedTab(val serviceID: String, val url: String)
  */
 class Library(val catalog: List<Service>, private val file: File) {
     private data class Content(
-        val favorites: List<String> = listOf("instagram", "facebook", "youtube", "telegram"),
+        val favorites: List<String> = listOf("instagram", "facebook", "youtube", "tiktok", "telegram"),
         val own: List<Service> = emptyList(),
         val history: List<Visit> = emptyList(),
         val tabs: List<SavedTab> = emptyList(),
+        /** Favourites that a new version has already offered. Absent in files of 0.3.0 and older. */
+        val offered: List<String> = NEW_FAVORITES,
     )
 
     private var content by mutableStateOf(load())
@@ -109,6 +111,7 @@ class Library(val catalog: List<Service>, private val file: File) {
                 JSONObject().put("id", it.id).put("title", it.title).put("url", it.url)
                     .put("service", it.serviceID).put("time", it.time)
             }))
+            .put("offered", JSONArray(content.offered))
             .put("tabs", JSONArray(content.tabs.map { JSONObject().put("service", it.serviceID).put("url", it.url) }))
         file.parentFile?.mkdirs()
         // First a complete new file, then a swap: a sudden stop never leaves half a library.
@@ -131,7 +134,9 @@ class Library(val catalog: List<Service>, private val file: File) {
                 json.getJSONArray("history").objects().map {
                     Visit(it.getString("id"), it.getString("title"), it.getString("url"), it.getString("service"), it.getLong("time"))
                 },
-                json.getJSONArray("tabs").objects().map { SavedTab(it.getString("service"), it.getString("url")) })
+                json.getJSONArray("tabs").objects().map { SavedTab(it.getString("service"), it.getString("url")) },
+                json.optJSONArray("offered")?.let { offered -> List(offered.length()) { offered.getString(it) } } ?: emptyList(),
+            ).withNewFavorites()
         } catch (_: JSONException) {
             aside()
         } catch (_: IOException) {
@@ -139,6 +144,13 @@ class Library(val catalog: List<Service>, private val file: File) {
         } catch (_: NoSuchElementException) {
             aside()
         }
+    }
+
+    private fun Content.withNewFavorites(): Content {
+        val new = NEW_FAVORITES - offered.toSet()
+        if (new.isEmpty()) return this
+        val place = minOf(3, favorites.size)
+        return copy(favorites = favorites.take(place) + (new - favorites.toSet()) + favorites.drop(place), offered = offered + new)
     }
 
     /** Keeps the unreadable file instead of overwriting it with the next save. */
@@ -149,5 +161,8 @@ class Library(val catalog: List<Service>, private val file: File) {
 
     companion object {
         const val HISTORY_LIMIT = 1000
+
+        /** Put among the favourites once after an update. Whoever removes them does not get them back. */
+        private val NEW_FAVORITES = listOf("tiktok")
     }
 }

@@ -98,6 +98,16 @@ class CoreTest {
         assertEquals(listOf("youtube"), second.services.filter { it.matches(" YOUTU ") }.map { it.id })
     }
 
+    @Test fun updateOffersTikTokOnce() {
+        file.parentFile!!.mkdirs()
+        // The file as version 0.3.0 wrote it.
+        file.writeText("""{"favorites":["instagram","facebook","youtube","telegram"],"own":[],"history":[],"tabs":[]}""")
+        val updated = library()
+        assertEquals(listOf("instagram", "facebook", "youtube", "tiktok", "telegram"), updated.favorites.map { it.id })
+        updated.toggleFavorite(updated.service("tiktok")!!)
+        assertFalse(library().favorites.any { it.id == "tiktok" })
+    }
+
     @Test fun historyHasALimit() {
         val library = library()
         repeat(Library.HISTORY_LIMIT + 5) { library.record("", "https://a.example/$it", Service.web) }
@@ -107,7 +117,7 @@ class CoreTest {
     @Test fun damagedLibraryIsKeptAside() {
         file.parentFile!!.mkdirs()
         file.writeText("{broken")
-        assertEquals(4, library().favorites.size)
+        assertEquals(5, library().favorites.size)
         assertEquals("{broken", File(file.parentFile, "library-damaged.json").readText())
     }
 
