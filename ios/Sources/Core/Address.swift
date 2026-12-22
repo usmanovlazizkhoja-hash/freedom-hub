@@ -22,11 +22,12 @@ enum Address {
     }
 
     static func search(_ text: String) -> URL? {
-        var parts = URLComponents(string: "https://duckduckgo.com/")
-        parts?.queryItems = [URLQueryItem(name: "q", value: text)]
+        guard var parts = URLComponents(string: "https://duckduckgo.com/") else { return nil }
+        parts.queryItems = [URLQueryItem(name: "q", value: text)]
         // URLComponents leaves "+" as is, and servers read it as a space.
-        parts?.percentEncodedQuery = parts?.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
-        return parts?.url
+        let query = parts.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+        parts.percentEncodedQuery = query
+        return parts.url
     }
 
     static func displayHost(_ url: URL) -> String {
