@@ -49,11 +49,11 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;37.0.0" emulator \
             "system-images;android-36;google_apis;x86_64" "system-images;android-29;default;x86_64" > /dev/null
           ./gradlew --no-daemon -q testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest assembleRelease
-      - name: Test on a new Android
-        run: ./emulator-test.sh "system-images;android-36;google_apis;x86_64" full
       - name: Look at an old Android
-        if: always()
         run: ./emulator-test.sh "system-images;android-29;default;x86_64" look
+      - name: Test on a new Android
+        if: always()
+        run: ./emulator-test.sh "system-images;android-36;google_apis;x86_64" full
       - name: Traffic record
         if: always()
         run: |
