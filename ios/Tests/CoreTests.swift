@@ -30,10 +30,6 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(Address.site(for: "http://example.com:80/a?b=1")?.absoluteString, "https://example.com/a?b=1")
         // A look-alike name with Cyrillic letters must be visible as such.
         XCTAssertEqual(Address.site(for: "https://\u{0430}pple.com").map(Address.displayHost), "xn--pple-43d.com")
-        let same = Address.site(for: "https://\u{0430}pple.com")!
-        print("HUB idn", same.absoluteString, same.host(percentEncoded: false) ?? "-",
-              URLComponents(string: "https://\u{0430}pple.com")?.encodedHost ?? "-",
-              URLComponents(string: "https://\u{0430}pple.com")?.url?.absoluteString ?? "-")
         for bad in ["", "привет мир", "слово", "javascript:alert(1)", "file:///etc/passwd", "a@b.com", "site..com", ".com"] {
             XCTAssertNil(Address.site(for: bad), bad)
         }
