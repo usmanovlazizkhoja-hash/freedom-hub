@@ -39,8 +39,9 @@ enum Address {
         return parts.url
     }
 
+    /// Names in other alphabets are shown as "xn--…", so that a look-alike letter cannot pass for a known site.
     static func displayHost(_ url: URL) -> String {
-        let host = url.host()?.lowercased() ?? ""
+        let host = URLComponents(url: url, resolvingAgainstBaseURL: true)?.encodedHost?.lowercased() ?? ""
         return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
     }
 }

@@ -190,10 +190,10 @@ final class TrafficTests: XCTestCase {
     func testTabComesBackAfterItsPageCrashes() async throws {
         let browser = browser(.direct)
         let tab = try await visit(page("site", "/deep"), browser)
-        let kill = NSSelectorFromString("_killWebContentProcess")
-        let view = try XCTUnwrap(tab.webView)
-        try XCTSkipUnless(view.responds(to: kill))
-        view.perform(kill)
+        // The simulator lets us end the page's process from outside, as iOS does when memory runs out.
+        let process = try XCTUnwrap(tab.webView?.value(forKey: "_webProcessIdentifier") as? Int32)
+        XCTAssertGreaterThan(process, 1)
+        XCTAssertEqual(kill(process, SIGKILL), 0)
         try await waitUntil("crash") { tab.problem == .crashed }
         tab.reload()
         try await waitUntil("page after crash") { tab.problem == nil && tab.webView != nil && !tab.isLoading && tab.title == "Hub test" }
