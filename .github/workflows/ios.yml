@@ -99,5 +99,5 @@ jobs:
           (cd "$RUNNER_TEMP/hub" && zip -qr "$GITHUB_WORKSPACE/ios/screens.zip" screens)
           gh release delete iphone-build --yes --cleanup-tag || true
           FILES=screens.zip; [ -f Freedom-Hub.ipa ] && FILES="$FILES Freedom-Hub.ipa"
-          gh release create iphone-build $FILES --target "$GITHUB_SHA" --prerelease \
+          gh release create iphone-build $FILES --prerelease \
             --title "Freedom Hub for iPhone" --notes "Unsigned build of ${GITHUB_SHA::7}."

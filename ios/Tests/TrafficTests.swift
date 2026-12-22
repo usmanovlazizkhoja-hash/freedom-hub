@@ -214,9 +214,9 @@ final class TrafficTests: XCTestCase {
         tab.toggleDesktop()
         try await waitUntil("the whole width") {
             let width = try? await script("return String(innerWidth >= 700 && document.documentElement.scrollWidth <= innerWidth + 1)", tab)
-            return width == "true"
+            // The page knows its new width a moment before the screen does.
+            return width == "true" && view.scrollView.contentSize.width <= window.bounds.width + 1
         }
-        XCTAssertLessThanOrEqual(view.scrollView.contentSize.width, window.bounds.width + 1, "the whole page is on the screen")
         let size = try await script("return innerWidth + ' ' + document.documentElement.scrollWidth", tab)
         print("wide page:", size, "zoom", view.pageZoom, view.scrollView.contentSize)
         browser.closeAll()
