@@ -8,9 +8,10 @@ extension Color {
     }
 }
 
-/// Our own tile with a letter. Logos of the services are not used on purpose.
+/// The icon that the site itself shows in browsers, or our own tile with a letter.
 struct ServiceTile: View {
     let service: Service
+    @Environment(Icons.self) private var icons
     @ScaledMetric private var size: CGFloat
 
     init(_ service: Service, size: CGFloat = 52) {
@@ -19,14 +20,21 @@ struct ServiceTile: View {
     }
 
     var body: some View {
-        RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
-            .fill(Color(hex: service.color).gradient)
+        let icon = icons.images[service.id]
+        let shape = RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
+        shape
+            .fill(icon == nil ? AnyShapeStyle(Color(hex: service.color).gradient) : AnyShapeStyle(.white))
             .frame(width: size, height: size)
             .overlay {
-                Text(service.name.prefix(1).uppercased())
-                    .font(.system(size: size * 0.46, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white)
+                if let icon {
+                    Image(uiImage: icon).resizable().scaledToFit()
+                } else {
+                    Text(service.name.prefix(1).uppercased())
+                        .font(.system(size: size * 0.46, weight: .bold, design: .rounded))
+                        .foregroundStyle(.white)
+                }
             }
+            .clipShape(shape)
             .accessibilityHidden(true)
     }
 }

@@ -6,3 +6,11 @@ users.txt
 *.key
 *.crt
 .DS_Store
+android/.gradle
+android/.kotlin
+android/build
+android/app/build
+android/local.properties
+android/app/src/debug/res/raw
+android/shots*
+android/*.log

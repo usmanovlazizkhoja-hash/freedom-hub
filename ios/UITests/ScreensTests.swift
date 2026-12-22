@@ -46,6 +46,7 @@ final class ScreensTests: XCTestCase {
     func testMainPath() {
         app.launch()
         XCTAssertTrue(app.buttons["open-instagram"].waitForExistence(timeout: 20))
+        sleep(15) // icons
         picture("1-home")
 
         let search = app.textFields["search"]
@@ -68,7 +69,7 @@ final class ScreensTests: XCTestCase {
         picture("4-settings")
 
         app.tabBars.buttons["Главная"].tap()
-        for (index, id) in ["instagram", "facebook", "youtube"].enumerated() {
+        for (index, id) in ["instagram", "facebook", "whatsapp"].enumerated() {
             app.buttons["open-" + id].tap()
             XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 20))
             sleep(12)

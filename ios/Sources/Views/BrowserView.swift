@@ -170,7 +170,7 @@ private struct ProblemView: View {
             Text(problem.advice)
         } actions: {
             Button("Повторить", action: retry).buttonStyle(.borderedProminent)
-            if problem == .noEncryption { Button("Открыть в Safari", action: leave) }
+            if problem == .noEncryption || problem == .slow { Button("Открыть в Safari", action: leave) }
         }
         .background(Color(.background))
         .accessibilityIdentifier("problem")

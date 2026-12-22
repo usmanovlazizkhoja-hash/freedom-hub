@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="background">#0F172A</color>
+    <!-- Sites see these themes as the wish for a dark or a light page. -->
+    <style name="Hub.Dark" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/background</item>
+    </style>
+    <style name="Hub.Light" parent="@android:style/Theme.Material.Light.NoActionBar" />
+</resources>

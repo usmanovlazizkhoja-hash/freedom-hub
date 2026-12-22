@@ -25,8 +25,10 @@ struct FreedomHubApp: App {
                 .environment(downloads)
                 .environment(connection)
                 .environment(browser)
+                .environment(browser.icons)
                 .preferredColorScheme(theme.scheme)
                 .task { await connection.check() }
+                .task(id: library.services.count) { await browser.icons.refresh(library.services) }
                 .onReceive(NotificationCenter.default.publisher(
                     for: UIApplication.didReceiveMemoryWarningNotification)) { _ in browser.freeMemory() }
         }

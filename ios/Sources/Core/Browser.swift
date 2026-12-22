@@ -19,13 +19,15 @@ final class Browser {
     let library: Library
     let downloads: Downloads
     let stores: BrowserStores
+    let icons: Icons
     let usesNode: Bool
 
-    init(library: Library, downloads: Downloads, route: Route) {
+    init(library: Library, downloads: Downloads, route: Route, icons: Icons? = nil) {
         self.library = library
         self.downloads = downloads
         stores = BrowserStores(route: route)
         usesNode = route != .direct
+        self.icons = icons ?? Icons(route: route)
         tabs = library.savedTabs.prefix(Self.tabLimit).compactMap { saved in
             library.service(saved.serviceID).map { Tab(service: $0, url: saved.url, browser: self) }
         }
@@ -66,7 +68,12 @@ final class Browser {
         tabs.removeAll { $0.id == tab.id }
         if selected?.id == tab.id {
             selected = nil
-            isOpen = false
+            // A closed sign-in window gives way to the page that opened it.
+            if isOpen, let opener = tab.opener, tabs.contains(where: { $0.id == opener.id }) {
+                select(opener)
+            } else {
+                isOpen = false
+            }
         }
         tabsChanged()
     }
@@ -82,6 +89,7 @@ final class Browser {
     func openPopup(from parent: Tab, url: URL, configuration: WKWebViewConfiguration) -> WKWebView? {
         guard tabs.count < Self.tabLimit else { return nil }
         let tab = Tab(service: parent.service, url: url.host() == nil ? parent.url : url, browser: self)
+        tab.opener = parent
         guard let view = tab.wake(popup: configuration) else { return nil }
         tabs.append(tab)
         select(tab)
@@ -102,6 +110,7 @@ final class Browser {
 
     func remove(_ service: Service) async {
         await clear(service)
+        icons.forget(service)
         library.removeOwn(service)
     }
 

@@ -144,6 +144,17 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(browser.selected?.problem, .routeBlocked)
     }
 
+    func testIconsAreFoundInThePage() {
+        let html = """
+            <LINK rel="shortcut icon" href="/small.ico"><link rel='mask-icon' href='/mask.png'>
+            <link sizes="192x192" href="//cdn.example/big.png?a=1&amp;b=2" rel="icon"><link rel=apple-touch-icon href=touch.png>
+            <link rel="icon" type="image/svg+xml" href="/x.svg"><link rel="stylesheet" href="/icon.css"><link rel=icon href="http://a.b/c.png">
+            """
+        XCTAssertEqual(Icons.candidates(in: html, page: URL(string: "https://site.example/a/b")!).map(\.absoluteString), [
+            "https://cdn.example/big.png?a=1&b=2", "https://site.example/a/touch.png", "https://site.example/small.ico",
+            "https://site.example/apple-touch-icon.png", "https://site.example/favicon.ico"])
+    }
+
     func testInsecurePagesAreNotAllowed() {
         XCTAssertNil(Bundle.main.object(forInfoDictionaryKey: "NSAppTransportSecurity"))
     }

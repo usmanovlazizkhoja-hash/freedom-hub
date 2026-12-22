@@ -1,0 +1,117 @@
+package freedomhub.core
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.os.Handler
+import android.os.Looper
+import android.webkit.WebView
+import androidx.compose.runtime.mutableStateMapOf
+import org.json.JSONArray
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.IOException
+import java.net.URI
+import java.util.concurrent.Executors
+
+/**
+ * The sites' own icons, taken from the sites themselves like in any browser. They are not part of the app.
+ * While a site gives no icon, its tile shows a letter.
+ */
+class Icons(private val route: Route, private val folder: File) {
+    private val pictures = mutableStateMapOf<String, Bitmap>()
+    private val http = Http(route)
+    private val workers = Executors.newFixedThreadPool(4)
+    private val main = Handler(Looper.getMainLooper())
+    private val asked = mutableSetOf<String>()
+
+    init {
+        folder.listFiles()?.forEach { file -> BitmapFactory.decodeFile(file.path)?.let { pictures[file.nameWithoutExtension] = it } }
+    }
+
+    operator fun get(service: Service): Bitmap? = pictures[service.id]
+
+    /** Asks each site for its icon, once a month. The request carries no sign-in and goes the same way as the pages. */
+    fun refresh(services: List<Service>) {
+        if (route == Route.Blocked) return
+        val old = System.currentTimeMillis() - 30L * 24 * 3600 * 1000
+        for (service in services.filter { file(it).lastModified() < old && asked.add(it.id) }) workers.execute {
+            val (page, html) = read(service.url, 4 shl 20)?.let { it.first to it.second.decodeToString() } ?: (service.url to "")
+            keep(best(candidates(html, page)), service)
+        }
+    }
+
+    /** An opened page knows its icons for sure, even when the site turns away the request above. */
+    fun learn(view: WebView, service: Service) {
+        val page = view.url ?: return
+        if (service.id == Service.web.id || service.id in pictures || !service.owns(page)) return
+        view.evaluateJavascript("[...document.querySelectorAll('link[rel*=icon]')].map((x) => x.outerHTML).join('')") { text ->
+            val tags = runCatching { JSONArray("[$text]").getString(0) }.getOrDefault("")
+            workers.execute { keep(best(candidates(tags, page)), service) }
+        }
+    }
+
+    fun forget(service: Service) {
+        pictures.remove(service.id)
+        file(service).delete()
+    }
+
+    private fun file(service: Service) = File(folder, service.id + ".png")
+
+    private fun keep(picture: Bitmap?, service: Service) {
+        if (picture == null) return
+        folder.mkdirs()
+        val file = file(service)
+        val written = runCatching { file.outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) } }.getOrDefault(false)
+        if (!written) file.delete()
+        main.post { pictures[service.id] = picture }
+    }
+
+    /** The first address that gives a real picture. */
+    private fun best(addresses: List<String>): Bitmap? = addresses.take(6).firstNotNullOfOrNull { address ->
+        read(address, 2 shl 20)?.second?.let { data ->
+            // A huge picture could take all the memory, so its size is looked at first.
+            val about = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(data, 0, data.size, about)
+            if (minOf(about.outWidth, about.outHeight) !in 32..2048) null
+            else BitmapFactory.decodeByteArray(data, 0, data.size)?.let { Bitmap.createScaledBitmap(it, 180, 180, true) }
+        }
+    }
+
+    private fun read(address: String, limit: Int): Pair<String, ByteArray>? = try {
+        http.get(address).use { answer ->
+            if (answer.code != 200) return null
+            val data = ByteArrayOutputStream()
+            val buffer = ByteArray(1 shl 14)
+            while (true) {
+                val count = answer.body.read(buffer)
+                if (count < 0) break
+                data.write(buffer, 0, count)
+                if (data.size() > limit) return null
+            }
+            answer.url to data.toByteArray()
+        }
+    } catch (_: IOException) {
+        null
+    }
+
+    companion object {
+        private val tag = Regex("<link\\b[^>]*>", RegexOption.IGNORE_CASE)
+
+        /** Icons named by the page, the largest first, then the two usual places. */
+        fun candidates(html: String, page: String): List<String> {
+            fun value(name: String, tag: String) =
+                Regex("\\b$name\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))", RegexOption.IGNORE_CASE).find(tag)
+                    ?.groups?.drop(1)?.firstNotNullOfOrNull { it?.value }
+            fun full(address: String) = runCatching { URI(page).resolve(address).toString() }.getOrNull()?.takeIf { it.startsWith("https://") }
+            val named = tag.findAll(html).mapNotNull { found ->
+                val rel = value("rel", found.value)?.lowercase() ?: return@mapNotNull null
+                val address = value("href", found.value)?.replace("&amp;", "&") ?: return@mapNotNull null
+                if ("icon" !in rel || "mask" in rel || ".svg" in address.lowercase() || value("type", found.value)?.contains("svg") == true) return@mapNotNull null
+                val size = value("sizes", found.value)?.takeWhile(Char::isDigit)?.toIntOrNull() ?: if ("apple" in rel) 180 else 16
+                full(address)?.let { it to size }
+            }.toList()
+            return (named.sortedByDescending { it.second }.map { it.first } +
+                listOfNotNull(full("/apple-touch-icon.png"), full("/favicon.ico"))).distinct()
+        }
+    }
+}

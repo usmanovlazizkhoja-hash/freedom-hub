@@ -9,6 +9,8 @@ import (
 	"encoding/base64"
 	"encoding/binary"
 	"fmt"
+	"image"
+	"image/png"
 	"io"
 	"log"
 	"net"
@@ -55,6 +57,22 @@ const a = 1 + Number(localStorage.getItem("n")), b = 1 + Number((document.cookie
 localStorage.setItem("n", a); document.cookie = "n=" + b + "; max-age=3600; secure"
 p.textContent = "Visit " + a + " and " + b</script>`)
 	})
+	// A page for computers that hides what does not fit.
+	mux.HandleFunc("/wide", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		io.WriteString(w, `<!doctype html><title>Wide</title><meta name=viewport content="width=device-width, initial-scale=1">
+<style>body{margin:0;overflow:hidden}</style><p id=p style="min-width:700px">Wide page`)
+	})
+	mux.HandleFunc("/icon", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		io.WriteString(w, `<!doctype html><title>Icon</title><link rel=icon sizes=16x16 href=/none.png><link rel="apple-touch-icon" href="/icon.png">`)
+	})
+	mux.HandleFunc("/icon.png", func(w http.ResponseWriter, r *http.Request) {
+		picture := image.NewGray(image.Rect(0, 0, 64, 64))
+		png.Encode(w, picture)
+	})
+	// Accepts the visit and says nothing.
+	mux.HandleFunc("/silent", func(w http.ResponseWriter, r *http.Request) { <-r.Context().Done() })
 	mux.HandleFunc("/proto", func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, r.Proto) })
 	mux.HandleFunc("/udp", func(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprintf(w, `{"stun":%d,"quic":%d}`, stun.Load(), quic.Load())

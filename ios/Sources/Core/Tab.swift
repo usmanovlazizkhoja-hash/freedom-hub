@@ -7,7 +7,7 @@ import WebKit
 @Observable
 final class Tab: NSObject, Identifiable {
     enum Problem: Equatable {
-        case routeBlocked, offline, nodeUnavailable, notFound, unsafe, noEncryption, crashed, other(String)
+        case routeBlocked, offline, nodeUnavailable, notFound, unsafe, noEncryption, slow, crashed, other(String)
 
         var title: String {
             switch self {
@@ -17,6 +17,7 @@ final class Tab: NSObject, Identifiable {
             case .notFound: "Сайт не найден"
             case .unsafe: "Соединение небезопасно"
             case .noEncryption: "Сайт работает без защиты"
+            case .slow: "Сайт долго не отвечает"
             case .crashed: "Страница закрылась"
             case .other: "Страница не открылась"
             }
@@ -30,11 +31,15 @@ final class Tab: NSObject, Identifiable {
             case .notFound: "Проверьте, правильно ли написан адрес."
             case .unsafe: "Сайт не смог подтвердить, что он настоящий. Лучше не вводить на нём пароли."
             case .noEncryption: "Он не умеет шифровать связь, и введённое на нём могут увидеть чужие. Freedom Hub такие сайты не открывает."
+            case .slow: "Возможно, он не работает или закрыт в вашей стране. Откройте его в Safari: если и там пусто, дело не в приложении."
             case .crashed: "Сайту не хватило памяти. Откройте его заново."
             case .other(let text): text
             }
         }
     }
+
+    /// How long a site may stay silent before the person is told about it.
+    static let patience = Duration.seconds(12)
 
     let id = UUID()
     let service: Service
@@ -54,6 +59,11 @@ final class Tab: NSObject, Identifiable {
     @ObservationIgnored var lastUsed = Date.now
     @ObservationIgnored private var observations: [NSKeyValueObservation] = []
     @ObservationIgnored private weak var browser: Browser?
+    /// The tab whose site opened this window.
+    @ObservationIgnored weak var opener: Tab?
+    @ObservationIgnored private var waiting: Task<Void, Never>?
+    /// Something of the page has arrived, so the lock and the address tell the truth.
+    @ObservationIgnored private var hasArrived = false
     /// The last http address that was replaced with https, to notice a site that keeps sending us back.
     @ObservationIgnored private var secured: URL?
 
@@ -79,10 +89,6 @@ final class Tab: NSObject, Identifiable {
             new.websiteDataStore = store
             new.allowsInlineMediaPlayback = true
             new.preferences.isElementFullscreenEnabled = true
-            if browser.usesNode {
-                new.userContentController.addUserScript(WKUserScript(
-                    source: Route.callsOff, injectionTime: .atDocumentStart, forMainFrameOnly: false))
-            }
             return new
         }()
         let view = WKWebView(frame: .zero, configuration: configuration)
@@ -95,6 +101,7 @@ final class Tab: NSObject, Identifiable {
         refresh.addTarget(self, action: #selector(pulled(_:)), for: .valueChanged)
         view.scrollView.refreshControl = refresh
         webView = view
+        setScripts(view)
         watch(view)
         return view
     }
@@ -121,14 +128,50 @@ final class Tab: NSObject, Identifiable {
     func back() { problem = nil; webView?.goBack() }
     func forward() { problem = nil; webView?.goForward() }
 
+    private func setScripts(_ view: WKWebView) {
+        let scripts = view.configuration.userContentController
+        scripts.removeAllUserScripts()
+        if browser?.usesNode == true {
+            scripts.addUserScript(WKUserScript(
+                source: Route.callsOff, injectionTime: .atDocumentStart, forMainFrameOnly: false))
+        }
+        if isDesktop {
+            scripts.addUserScript(WKUserScript(source: Self.fit, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+        }
+    }
+
+    /// Pages made for a computer are often wider than a phone. This makes the whole width visible.
+    private static let fit = """
+        (() => {
+            let meta = document.querySelector("meta[name=viewport]")
+            if (!meta) {
+                meta = document.createElement("meta")
+                meta.name = "viewport"
+                document.head.append(meta)
+            }
+            let soon = 0
+            const check = () => {
+                soon = 0
+                const wide = Math.max(document.documentElement.scrollWidth, document.body ? document.body.scrollWidth : 0)
+                if (wide > innerWidth + 1 && innerWidth < 1280) meta.content = "width=" + Math.min(wide, 1280)
+            }
+            const later = () => { soon = soon || setTimeout(check, 300) }
+            new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true })
+            addEventListener("load", later)
+            check()
+        })()
+        """
+
     func toggleDesktop() {
         isDesktop.toggle()
+        if let webView { setScripts(webView) }
         open(url)
     }
 
     /// Frees memory. The page loads again when the tab is opened.
     func sleep() {
         observations = []
+        waiting?.cancel()
         webView?.stopLoading()
         webView?.navigationDelegate = nil
         webView?.uiDelegate = nil
@@ -165,7 +208,7 @@ final class Tab: NSObject, Identifiable {
         isLoading = view.isLoading
         canGoBack = view.canGoBack
         canGoForward = view.canGoForward
-        isSecure = view.url?.scheme == "https" && view.hasOnlySecureContent
+        isSecure = hasArrived && view.url?.scheme == "https" && view.hasOnlySecureContent
         if let current = view.url, current.scheme == "https" || current.scheme == "http", current != url {
             url = current
             browser?.tabsChanged()
@@ -174,6 +217,7 @@ final class Tab: NSObject, Identifiable {
 
     private func fail(_ error: Error) {
         let error = error as NSError
+        waiting?.cancel()
         // Cancelled by the person, or handed over to a download or to another app.
         if error.domain == NSURLErrorDomain && error.code == NSURLErrorCancelled { return }
         if error.domain == "WebKitErrorDomain" && (error.code == 102 || error.code == 204) { return }
@@ -257,10 +301,29 @@ extension Tab: WKNavigationDelegate {
         browser?.downloads.start(download)
     }
 
+    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        hasArrived = false
+        waiting?.cancel()
+        waiting = Task { [weak self] in
+            try? await Task.sleep(for: Self.patience)
+            guard !Task.isCancelled, let self, self.isLoading, self.problem == nil else { return }
+            self.problem = .slow
+        }
+    }
+
+    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        hasArrived = true
+        waiting?.cancel()
+        if problem == .slow { problem = nil }
+        sync(webView)
+    }
+
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         secured = nil
         guard let url = webView.url else { return }
-        browser?.library.record(title: webView.title ?? "", url: url, service: service)
+        guard let browser else { return }
+        browser.library.record(title: webView.title ?? "", url: url, service: service)
+        Task { await browser.icons.learn(from: webView, service) }
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { fail(error) }

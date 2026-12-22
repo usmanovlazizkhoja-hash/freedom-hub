@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The same rule as in the real app. Only the certificate of the test site is added, see android/test-cert.sh. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <debug-overrides>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/test_site" />
+        </trust-anchors>
+    </debug-overrides>
+</network-security-config>

@@ -37,7 +37,7 @@ struct SettingsView: View {
                     LabeledContent("Версия", value: Bundle.main
                         .object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
                 } footer: {
-                    Text("Freedom Hub самостоятельное приложение. Оно не связано с Instagram, Facebook, YouTube и другими сервисами из каталога.")
+                    Text("Freedom Hub самостоятельное приложение. Оно не связано с Instagram, Facebook, YouTube и другими сервисами из каталога. Значки приложение берёт с самих сайтов, они принадлежат их владельцам.")
                 }
                 .listRowBackground(Color(.surface))
             }

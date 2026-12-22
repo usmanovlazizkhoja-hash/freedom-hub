@@ -201,6 +201,53 @@ final class TrafficTests: XCTestCase {
         browser.closeAll()
     }
 
+    func testComputerPagesFitTheScreen() async throws {
+        let browser = browser(.direct)
+        let tab = try await visit(page("site", "/wide"), browser)
+        tab.toggleDesktop()
+        try await waitUntil("the whole width") {
+            let width = try? await script("return String(innerWidth >= 700 && document.documentElement.scrollWidth <= innerWidth + 1)", tab)
+            return width == "true"
+        }
+        browser.closeAll()
+    }
+
+    func testSilentSiteIsExplained() async throws {
+        let browser = browser(.direct)
+        let tab = try await visit(page("site", "/silent"), browser)
+        XCTAssertEqual(tab.problem, .slow)
+        XCTAssertFalse(tab.isSecure)
+        tab.open(page("site"))
+        try await waitUntil("page") { tab.problem == nil && tab.title == "Hub test" && tab.isSecure }
+        browser.closeAll()
+    }
+
+    func testIconComesFromTheSiteThroughNode() async throws {
+        let icons = Icons(route: node, folder: folder.appending(path: "Icons"))
+        let service = Service.own(name: "icon", url: page("hidden", "/icon"))
+        await icons.refresh([service])
+        XCTAssertNotNil(icons.images[service.id])
+        XCTAssertNotNil(Icons(route: node, folder: folder.appending(path: "Icons")).images[service.id])
+        let blocked = Icons(route: .blocked, folder: folder.appending(path: "None"))
+        await blocked.refresh([service])
+        XCTAssertTrue(blocked.images.isEmpty)
+    }
+
+    /// Not a check but a record for people: which sites give an icon here and how WhatsApp fits.
+    func testRealSites() async throws {
+        let services = Catalog.bundled().services
+        let icons = Icons(route: .direct, folder: folder.appending(path: "Real"))
+        await icons.refresh(services)
+        print("HUB icons:", services.filter { icons.images[$0.id] != nil }.map(\.id), "none:", services.filter { icons.images[$0.id] == nil }.map(\.id))
+        let browser = browser(.direct)
+        let tab = try await visit(services.first { $0.id == "whatsapp" }!.url, in: services.first { $0.id == "whatsapp" }!, browser)
+        for _ in 0..<5 {
+            try await Task.sleep(for: .seconds(3))
+            print("HUB whatsapp:", (try? await script("return [innerWidth, document.documentElement.scrollWidth, document.querySelector('meta[name=viewport]')?.content, document.title].join(' | ')", tab)) ?? "-", tab.problem as Any)
+        }
+        browser.closeAll()
+    }
+
     func testInsecureSitesAreNotOpened() async throws {
         let browser = browser(.direct)
         let tab = try await visit(page("site", "/insecure"), browser)
