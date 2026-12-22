@@ -65,13 +65,14 @@ jobs:
             echo "TEST_RUNNER_HUB_NODE_KEY=$KEY"
             echo "TEST_RUNNER_HUB_SCREENS=$RUNNER_TEMP/hub/screens"
           } >> "$GITHUB_ENV"
+      # Signed for this Mac only: without any signature the simulator gives no access to the Keychain.
       - name: Test
         env:
           ONLY: ${{ inputs.only }}
         run: |
           set -o pipefail
           xcodebuild -project FreedomHub.xcodeproj -scheme FreedomHub -destination "id=$DEVICE" \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO ${ONLY:+-only-testing:"$ONLY"} test 2>&1 | grep -vE '^\s+(cd|/Applications|export|builtin-)' 
+            -derivedDataPath build CODE_SIGN_IDENTITY=- ${ONLY:+-only-testing:"$ONLY"} test 2>&1 | grep -vE '^\s+(cd|/Applications|export|builtin-)' 
       - name: Traffic record
         if: always() && !inputs.only
         run: |

@@ -6,6 +6,7 @@ import Observation
 @MainActor
 @Observable
 final class Connection {
+    enum Answer { case connected, silent, notSaved }
     enum NodeState: Equatable { case unknown, checking, works, failed }
 
     /// The route in use since the app started.
@@ -55,9 +56,9 @@ final class Connection {
     }
 
     /// Switches the server on, but only one that answers: otherwise every site would stop opening.
-    func connect(_ code: ServerCode) async -> Bool {
-        guard await Self.reaches(through: .node(code.address, key: code.key)) else { return false }
-        return save(enabled: true, address: code.address, key: code.key)
+    func connect(_ code: ServerCode) async -> Answer {
+        guard await Self.reaches(through: .node(code.address, key: code.key)) else { return .silent }
+        return save(enabled: true, address: code.address, key: code.key) ? .connected : .notSaved
     }
 
     func check() async {

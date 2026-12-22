@@ -135,25 +135,35 @@ final class Tab: NSObject, Identifiable {
             scripts.addUserScript(WKUserScript(
                 source: Route.callsOff, injectionTime: .atDocumentStart, forMainFrameOnly: false))
         }
+        scripts.removeScriptMessageHandler(forName: "fit", contentWorld: Self.ownWorld)
+        view.pageZoom = 1
         if isDesktop {
-            scripts.addUserScript(WKUserScript(source: Self.fit, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+            scripts.add(WidthReceiver { [weak self] in self?.fit($0) }, contentWorld: Self.ownWorld, name: "fit")
+            scripts.addUserScript(WKUserScript(
+                source: Self.measure, injectionTime: .atDocumentEnd, forMainFrameOnly: true, in: Self.ownWorld))
         }
     }
 
-    /// Pages made for a computer are often wider than a phone. This makes the whole width visible.
-    private static let fit = """
+    /// Our script runs apart from the scripts of the page: they do not see each other.
+    private static let ownWorld = WKContentWorld.world(name: "FreedomHub")
+
+    /// Pages made for a computer are often wider than a phone, and some of them cannot even be scrolled sideways.
+    /// This reports the width of the widest big block. Nothing else leaves the page.
+    private static let measure = """
         (() => {
-            let meta = document.querySelector("meta[name=viewport]")
-            if (!meta) {
-                meta = document.createElement("meta")
-                meta.name = "viewport"
-                document.head.append(meta)
-            }
-            let soon = 0
+            let soon = 0, reports = 0
             const check = () => {
                 soon = 0
-                const wide = Math.max(document.documentElement.scrollWidth, document.body ? document.body.scrollWidth : 0)
-                if (wide > innerWidth + 1 && innerWidth < 1280) meta.content = "width=" + Math.min(wide, 1280)
+                if (!document.body || !innerWidth || reports > 3) return
+                let wide = Math.max(document.documentElement.scrollWidth, document.body.scrollWidth), level = [document.body]
+                for (let depth = 0; depth < 8 && level.length && level.length < 200; depth++) {
+                    for (const block of level) wide = Math.max(wide, block.getBoundingClientRect().width)
+                    level = level.flatMap(block => [...block.children])
+                }
+                if (wide > innerWidth + 1) {
+                    reports++
+                    webkit.messageHandlers.fit.postMessage(Math.ceil(wide))
+                }
             }
             const later = () => { soon = soon || setTimeout(check, 300) }
             new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true })
@@ -161,6 +171,12 @@ final class Tab: NSObject, Identifiable {
             check()
         })()
         """
+
+    /// Makes the page smaller until its whole width is on the screen.
+    private func fit(_ width: Double) {
+        guard isDesktop, let webView, webView.bounds.width > 0, width.isFinite, width > 0 else { return }
+        webView.pageZoom = min(webView.pageZoom, max(0.3, webView.bounds.width / width))
+    }
 
     func toggleDesktop() {
         isDesktop.toggle()
@@ -405,5 +421,15 @@ extension Tab: WKUIDelegate {
         while let next = top.presentedViewController { top = next }
         guard !(top is UIAlertController), !top.isBeingDismissed else { return otherwise() }
         top.present(alert, animated: true)
+    }
+}
+
+/// The page's settings keep a receiver for as long as they live, so it must not hold the tab.
+private final class WidthReceiver: NSObject, WKScriptMessageHandler {
+    private let receive: (Double) -> Void
+    init(_ receive: @escaping (Double) -> Void) { self.receive = receive }
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        if let width = message.body as? Double { receive(width) }
     }
 }

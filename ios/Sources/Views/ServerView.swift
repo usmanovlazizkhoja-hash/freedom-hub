@@ -75,7 +75,7 @@ struct ConnectView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var step = Step.asking
 
-    private enum Step { case asking, checking, failed, connected }
+    private enum Step { case asking, checking, failed, notSaved, connected }
 
     var body: some View {
         VStack(spacing: 16) {
@@ -93,11 +93,17 @@ struct ConnectView: View {
             } else {
                 Button {
                     step = .checking
-                    Task { step = await connection.connect(code) ? .connected : .failed }
+                    Task {
+                        switch await connection.connect(code) {
+                        case .connected: step = .connected
+                        case .silent: step = .failed
+                        case .notSaved: step = .notSaved
+                        }
+                    }
                 } label: {
                     HStack(spacing: 8) {
                         if step == .checking { ProgressView() }
-                        Text(step == .failed ? "Проверить ещё раз" : step == .checking ? "Проверяю" : "Подключить")
+                        Text(step == .checking ? "Проверяю" : step == .asking ? "Подключить" : "Попробовать ещё раз")
                     }
                     .frame(maxWidth: .infinity)
                 }
@@ -119,6 +125,7 @@ struct ConnectView: View {
         switch step {
         case .asking, .checking: "Подключить сервер?"
         case .failed: "Сервер пока не отвечает"
+        case .notSaved: "Не удалось сохранить ключ"
         case .connected: "Сервер подключён"
         }
     }
@@ -129,6 +136,8 @@ struct ConnectView: View {
             "Адрес: \(code.address.host)\n\nВсе сайты будут открываться через него. Подключайте только свой сервер: его владелец видит, какие сайты вы открываете."
         case .failed:
             "Новому серверу нужно примерно 10 минут, чтобы всё установить. Проверьте интернет и попробуйте ещё раз. Пока ничего не изменилось."
+        case .notSaved:
+            "Сервер отвечает, но iPhone не дал сохранить ключ. Разблокируйте телефон и попробуйте ещё раз."
         case .connected:
             "Закройте Freedom Hub и откройте его снова. После этого сайты пойдут через сервер."
         }

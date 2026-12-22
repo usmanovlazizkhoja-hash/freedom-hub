@@ -14,6 +14,7 @@ import kotlin.concurrent.thread
 
 /** Shows internet and node separately and holds the node settings. */
 class Connection(context: Context) {
+    enum class Answer { Connected, Silent, NotSaved }
     enum class NodeState { Unknown, Checking, Works, Failed }
 
     private val preferences = context.getSharedPreferences("node", Context.MODE_PRIVATE)
@@ -66,10 +67,12 @@ class Connection(context: Context) {
     }
 
     /** Switches the server on, but only one that answers: otherwise every site would stop opening. */
-    fun connect(code: ServerCode, done: (Boolean) -> Unit) {
+    fun connect(code: ServerCode, done: (Answer) -> Unit) {
         thread {
             val works = reaches(Route.Node(code.address, code.key))
-            main.post { done(works && save(true, code.address, code.key)) }
+            main.post {
+                done(if (!works) Answer.Silent else if (save(true, code.address, code.key)) Answer.Connected else Answer.NotSaved)
+            }
         }
     }
 

@@ -18,8 +18,8 @@ final class ScreensTests: XCTestCase {
     }
 
     override func tearDown() {
-        guard let run = testRun, !run.hasSucceeded else { return }
-        picture("failure")
+        guard let run = testRun, run.failureCount + run.unexpectedExceptionCount > 0 else { return }
+        picture("failure-" + name.filter(\.isLetter))
         print(app.debugDescription)
     }
 

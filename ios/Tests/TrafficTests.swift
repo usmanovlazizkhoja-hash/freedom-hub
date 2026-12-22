@@ -216,8 +216,9 @@ final class TrafficTests: XCTestCase {
             let width = try? await script("return String(innerWidth >= 700 && document.documentElement.scrollWidth <= innerWidth + 1)", tab)
             return width == "true"
         }
+        XCTAssertLessThanOrEqual(view.scrollView.contentSize.width, window.bounds.width + 1, "the whole page is on the screen")
         let size = try await script("return innerWidth + ' ' + document.documentElement.scrollWidth", tab)
-        print("wide page:", size, "zoom", tab.webView?.scrollView.zoomScale ?? 0)
+        print("wide page:", size, "zoom", view.pageZoom, view.scrollView.contentSize)
         browser.closeAll()
     }
 
@@ -243,18 +244,12 @@ final class TrafficTests: XCTestCase {
     }
 
     /// Not a check but a record for people: which sites give an icon here and how WhatsApp fits.
-    func testRealSites() async throws {
+    func testRealSitesGiveTheirIcons() async throws {
         let services = Catalog.bundled().services
         let icons = Icons(route: .direct, folder: folder.appending(path: "Real"))
         await icons.refresh(services)
         print("HUB icons:", services.filter { icons.images[$0.id] != nil }.map(\.id), "none:", services.filter { icons.images[$0.id] == nil }.map(\.id))
-        let browser = browser(.direct)
-        let tab = try await visit(services.first { $0.id == "whatsapp" }!.url, in: services.first { $0.id == "whatsapp" }!, browser)
-        for _ in 0..<5 {
-            try await Task.sleep(for: .seconds(3))
-            print("HUB whatsapp:", (try? await script("return [innerWidth, document.documentElement.scrollWidth, document.querySelector('meta[name=viewport]')?.content, document.title].join(' | ')", tab)) ?? "-", tab.problem as Any)
-        }
-        browser.closeAll()
+        XCTAssertGreaterThan(icons.images.count, services.count / 2)
     }
 
     func testInsecureSitesAreNotOpened() async throws {

@@ -140,6 +140,7 @@ fun ConnectDialog(connection: Connection, code: ServerCode, restart: () -> Unit,
             Text(when (step) {
                 Step.Asking, Step.Checking -> "Подключить сервер?"
                 Step.Failed -> "Сервер пока не отвечает"
+                Step.NotSaved -> "Не удалось сохранить ключ"
                 Step.Connected -> "Сервер подключён"
             })
         },
@@ -148,6 +149,7 @@ fun ConnectDialog(connection: Connection, code: ServerCode, restart: () -> Unit,
                 Step.Asking, Step.Checking -> "Адрес: ${code.address.host}\n\nВсе сайты будут открываться через него. " +
                     "Подключайте только свой сервер: его владелец видит, какие сайты вы открываете."
                 Step.Failed -> "Новому серверу нужно примерно 10 минут, чтобы всё установить. Проверьте интернет и попробуйте ещё раз. Пока ничего не изменилось."
+                Step.NotSaved -> "Сервер отвечает, но телефон не дал сохранить ключ. Попробуйте ещё раз."
                 Step.Connected -> "Осталось перезапустить Freedom Hub. После этого сайты пойдут через сервер."
             })
         },
@@ -155,16 +157,22 @@ fun ConnectDialog(connection: Connection, code: ServerCode, restart: () -> Unit,
             if (step == Step.Connected) Button(restart) { Text("Перезапустить") }
             else Button({
                 step = Step.Checking
-                connection.connect(code) { step = if (it) Step.Connected else Step.Failed }
+                connection.connect(code) {
+                    step = when (it) {
+                        Connection.Answer.Connected -> Step.Connected
+                        Connection.Answer.Silent -> Step.Failed
+                        Connection.Answer.NotSaved -> Step.NotSaved
+                    }
+                }
             }, enabled = step != Step.Checking) {
                 Text(when (step) {
-                    Step.Failed -> "Проверить ещё раз"
+                    Step.Asking -> "Подключить"
                     Step.Checking -> "Проверяю"
-                    else -> "Подключить"
+                    else -> "Попробовать ещё раз"
                 })
             }
         },
         dismissButton = { TextButton(close) { Text(if (step == Step.Connected) "Позже" else "Отмена") } })
 }
 
-private enum class Step { Asking, Checking, Failed, Connected }
+private enum class Step { Asking, Checking, Failed, NotSaved, Connected }

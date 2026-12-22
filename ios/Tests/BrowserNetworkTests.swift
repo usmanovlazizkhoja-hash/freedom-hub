@@ -74,7 +74,7 @@ final class BrowserNetworkTests: XCTestCase {
         var wrong = code
         wrong.key = "wrong"
         let connected = await connection.connect(wrong)
-        XCTAssertFalse(connected)
+        XCTAssertEqual(connected, .silent)
         XCTAssertFalse(connection.enabled, "a server that does not let us in must not be switched on")
     }
 
