@@ -1,0 +1,148 @@
+import Foundation
+import Observation
+
+struct Visit: Codable, Identifiable, Equatable {
+    var id = UUID()
+    var title: String
+    var url: URL
+    var serviceID: String
+    var date: Date
+}
+
+struct SavedTab: Codable, Equatable {
+    var serviceID: String
+    var url: URL
+}
+
+/// Everything the app remembers by itself: favourites, own sites, history and open tabs.
+/// It stays in one protected file on the phone.
+@MainActor
+@Observable
+final class Library {
+    static let historyLimit = 1000
+
+    private struct Content: Codable {
+        var favorites: [String] = ["instagram", "facebook", "youtube", "telegram"]
+        var own: [Service] = []
+        var history: [Visit] = []
+        var tabs: [SavedTab] = []
+    }
+
+    let catalog: [Service]
+    private var content = Content()
+    private let file: URL
+    /// Set when the last save failed, so that the person is not left thinking it worked.
+    private(set) var saveFailed = false
+
+    init(catalog: [Service] = Catalog.bundled().services, file: URL? = nil) {
+        self.catalog = catalog
+        self.file = file ?? URL.applicationSupportDirectory.appending(path: "library.json")
+        guard let data = try? Data(contentsOf: self.file) else { return }
+        if let saved = try? JSONDecoder().decode(Content.self, from: data) {
+            content = saved
+        } else {
+            // Keep the unreadable file instead of overwriting it with the next save.
+            let copy = self.file.deletingLastPathComponent().appending(path: "library-damaged.json")
+            try? FileManager.default.removeItem(at: copy)
+            try? FileManager.default.moveItem(at: self.file, to: copy)
+        }
+    }
+
+    var services: [Service] { content.own + catalog }
+    var history: [Visit] { content.history }
+    var savedTabs: [SavedTab] { content.tabs }
+    var favorites: [Service] { content.favorites.compactMap(service) }
+
+    var categories: [String] {
+        services.map(\.category).reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
+    }
+
+    func service(_ id: String) -> Service? {
+        id == Service.web.id ? .web : services.first { $0.id == id }
+    }
+
+    /// The service whose sign-in should be used for an address typed by hand.
+    func service(for url: URL) -> Service {
+        services.first { $0.owns(url) } ?? .web
+    }
+
+    func isFavorite(_ service: Service) -> Bool { content.favorites.contains(service.id) }
+
+    func toggleFavorite(_ service: Service) {
+        if let index = content.favorites.firstIndex(of: service.id) {
+            content.favorites.remove(at: index)
+        } else {
+            content.favorites.append(service.id)
+        }
+        save()
+    }
+
+    func moveFavorite(_ service: Service, by step: Int) {
+        // Work on visible favourites, so that a hidden leftover id cannot swallow a move.
+        var ids = favorites.map(\.id)
+        guard let from = ids.firstIndex(of: service.id), ids.indices.contains(from + step) else { return }
+        ids.swapAt(from, from + step)
+        content.favorites = ids
+        save()
+    }
+
+    func addOwn(name: String, url: URL) -> Service {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let service = Service.own(name: trimmed.isEmpty ? Address.displayHost(url) : trimmed, url: url)
+        content.own.append(service)
+        save()
+        return service
+    }
+
+    func removeOwn(_ service: Service) {
+        content.own.removeAll { $0.id == service.id }
+        content.favorites.removeAll { $0 == service.id }
+        content.history.removeAll { $0.serviceID == service.id }
+        save()
+    }
+
+    func record(title: String, url: URL, service: Service, date: Date = .now) {
+        guard url.scheme == "https" || url.scheme == "http" else { return }
+        let title = title.isEmpty ? Address.displayHost(url) : title
+        if let last = content.history.first, last.url == url, last.serviceID == service.id {
+            content.history[0].title = title
+            content.history[0].date = date
+        } else {
+            content.history.insert(Visit(title: title, url: url, serviceID: service.id, date: date), at: 0)
+            if content.history.count > Self.historyLimit { content.history.removeLast() }
+        }
+        save()
+    }
+
+    func removeVisits(_ ids: Set<UUID>) {
+        content.history.removeAll { ids.contains($0.id) }
+        save()
+    }
+
+    func clearHistory() {
+        content.history = []
+        save()
+    }
+
+    func saveTabs(_ tabs: [SavedTab]) {
+        guard tabs != content.tabs else { return }
+        content.tabs = tabs
+        save()
+    }
+
+    private func save() {
+        do {
+            try FileManager.default.createDirectory(
+                at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try JSONEncoder().encode(content)
+                .write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            var file = file
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            try? file.setResourceValues(values)
+            saveFailed = false
+        } catch {
+            saveFailed = true
+        }
+    }
+}

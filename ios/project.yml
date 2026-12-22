@@ -1,0 +1,70 @@
+name: FreedomHub
+options:
+  deploymentTarget:
+    iOS: "17.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+targets:
+  FreedomHub:
+    type: application
+    platform: iOS
+    sources:
+      - Sources
+    info:
+      path: Generated/Info.plist
+      properties:
+        CFBundleDisplayName: Freedom Hub
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: ru
+        UILaunchScreen:
+          UIColorName: Background
+        UIRequiresFullScreen: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        NSCameraUsageDescription: Сайт, который вы открыли, просит камеру, например для фото или видеозвонка.
+        NSMicrophoneUsageDescription: Сайт, который вы открыли, просит микрофон, например для голосового сообщения.
+        NSPhotoLibraryAddUsageDescription: Чтобы сохранить выбранную вами картинку в Фото.
+        NSLocationWhenInUseUsageDescription: Сайт, который вы открыли, просит ваше местоположение.
+        NSLocalNetworkUsageDescription: Нужно, только если ваш сетевой узел стоит в домашней сети.
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoadsInWebContent: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.usmanovlazizkhoja-hash.freedomhub
+        PRODUCT_NAME: FreedomHub
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    scheme:
+      testTargets:
+        - FreedomHubTests
+        - FreedomHubUITests
+  FreedomHubTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    dependencies:
+      - target: FreedomHub
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+  FreedomHubUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: FreedomHub
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES

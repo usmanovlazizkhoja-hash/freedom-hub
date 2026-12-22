@@ -1,0 +1,230 @@
+import SwiftUI
+
+struct HomeView: View {
+    @Environment(Browser.self) private var browser
+    @Environment(Library.self) private var library
+    @Environment(Connection.self) private var connection
+    @State private var query = ""
+    @State private var isAdding = false
+    @State private var clearing: Service?
+    @State private var removing: Service?
+    @FocusState private var isSearching: Bool
+
+    private var found: [Service] { library.services.filter { $0.matches(query) } }
+    private var isFiltering: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    ConnectionBanner()
+                    searchField
+                    if isFiltering { results } else { favorites; catalog }
+                }
+                .padding(16)
+                .frame(maxWidth: 900)
+                .frame(maxWidth: .infinity)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .screen()
+            .navigationTitle("Freedom Hub")
+            .toolbar {
+                Button("Добавить сайт", systemImage: "plus") { isAdding = true }
+            }
+            .sheet(isPresented: $isAdding) { AddSiteView() }
+            .confirmationDialog("Выйти из «\(clearing?.name ?? "")»?", isPresented: .init(
+                get: { clearing != nil }, set: { if !$0 { clearing = nil } }), titleVisibility: .visible,
+                presenting: clearing) { service in
+                Button("Выйти и очистить", role: .destructive) { Task { await browser.clear(service) } }
+            } message: { _ in
+                Text("Вход и сохранённые данные этого сайта удалятся. Другие сервисы не изменятся.")
+            }
+            .confirmationDialog("Удалить «\(removing?.name ?? "")»?", isPresented: .init(
+                get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible,
+                presenting: removing) { service in
+                Button("Удалить", role: .destructive) { Task { await browser.remove(service) } }
+            } message: { _ in
+                Text("Удалятся сам сайт из каталога, вход на нём и его история.")
+            }
+        }
+    }
+
+    private var searchField: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "magnifyingglass").foregroundStyle(Color(.quiet)).accessibilityHidden(true)
+            TextField("Сервис, адрес или запрос", text: $query)
+                .focused($isSearching)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .submitLabel(.go)
+                .onSubmit(go)
+                .accessibilityIdentifier("search")
+            if !query.isEmpty {
+                Button("Стереть", systemImage: "xmark.circle.fill") { query = "" }
+                    .labelStyle(.iconOnly)
+                    .foregroundStyle(Color(.quiet))
+            }
+        }
+        .card()
+    }
+
+    private func go() {
+        guard let page = Address.page(for: query) else { return }
+        query = ""
+        browser.open(page)
+    }
+
+    @ViewBuilder private var results: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if found.isEmpty {
+                Text("В каталоге такого сервиса нет.").foregroundStyle(Color(.quiet))
+            }
+            ForEach(found) { row($0) }
+            Button(action: go) {
+                Label(Address.site(for: query) == nil ? "Искать в интернете" : "Открыть этот адрес",
+                      systemImage: "arrow.up.right")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .card()
+        }
+    }
+
+    @ViewBuilder private var favorites: some View {
+        if !library.favorites.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                heading("Избранное")
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 76), spacing: 12)], spacing: 18) {
+                    ForEach(library.favorites) { service in
+                        Button { browser.open(service) } label: {
+                            VStack(spacing: 8) {
+                                ServiceTile(service, size: 62)
+                                Text(service.name).font(.caption).lineLimit(1).foregroundStyle(Color(.ink))
+                            }
+                            .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.plain)
+                        .contextMenu {
+                            Button("Левее", systemImage: "arrow.left") { library.moveFavorite(service, by: -1) }
+                                .disabled(library.favorites.first == service)
+                            Button("Правее", systemImage: "arrow.right") { library.moveFavorite(service, by: 1) }
+                                .disabled(library.favorites.last == service)
+                            menu(service)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private var catalog: some View {
+        ForEach(library.categories, id: \.self) { category in
+            VStack(alignment: .leading, spacing: 12) {
+                heading(category)
+                ForEach(library.services.filter { $0.category == category }) { row($0) }
+            }
+        }
+    }
+
+    private func heading(_ text: String) -> some View {
+        Text(text).font(.title3.bold()).foregroundStyle(Color(.ink)).accessibilityAddTraits(.isHeader)
+    }
+
+    private func row(_ service: Service) -> some View {
+        HStack(spacing: 14) {
+            Button { browser.open(service) } label: {
+                HStack(spacing: 14) {
+                    ServiceTile(service)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(service.name).font(.headline).foregroundStyle(Color(.ink))
+                        Text(service.summary).font(.subheadline).foregroundStyle(Color(.quiet))
+                        Text(service.status.title).font(.caption)
+                            .foregroundStyle(service.status == .works ? Color(.good) : Color(.caution))
+                    }
+                    Spacer(minLength: 0)
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("open-" + service.id)
+            Menu { menu(service) } label: {
+                Image(systemName: "ellipsis").frame(width: 40, height: 44).foregroundStyle(Color(.quiet))
+            }
+            .accessibilityLabel("Действия: \(service.name)")
+        }
+        .card()
+    }
+
+    @ViewBuilder private func menu(_ service: Service) -> some View {
+        Button(library.isFavorite(service) ? "Убрать из избранного" : "В избранное",
+               systemImage: library.isFavorite(service) ? "star.slash" : "star") { library.toggleFavorite(service) }
+        Button("Выйти и очистить данные", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
+            clearing = service
+        }
+        if service.category == Service.ownCategory {
+            Button("Удалить сайт", systemImage: "trash", role: .destructive) { removing = service }
+        }
+    }
+}
+
+struct ConnectionBanner: View {
+    @Environment(Connection.self) private var connection
+
+    var body: some View {
+        if !connection.isOnline {
+            line("Нет интернета", "wifi.slash", Color(.bad))
+        } else if connection.route == .blocked {
+            line("Сетевой узел включён, но не настроен. Сайты не откроются.", "exclamationmark.triangle.fill", Color(.bad))
+        } else if case .node = connection.route {
+            switch connection.nodeState {
+            case .works: line("Сетевой узел работает", "checkmark.shield.fill", Color(.good))
+            case .failed: line("Сетевой узел не отвечает. Сайты не откроются.", "exclamationmark.triangle.fill", Color(.bad))
+            case .checking, .unknown: line("Проверяю сетевой узел", "shield", Color(.quiet))
+            }
+        }
+    }
+
+    private func line(_ text: String, _ icon: String, _ color: Color) -> some View {
+        Label { Text(text).foregroundStyle(Color(.ink)) } icon: { Image(systemName: icon).foregroundStyle(color) }
+            .font(.subheadline)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .card()
+    }
+}
+
+struct AddSiteView: View {
+    @Environment(Library.self) private var library
+    @Environment(\.dismiss) private var dismiss
+    @State private var address = ""
+    @State private var name = ""
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("Адрес, например site.com", text: $address)
+                        .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    TextField("Название (не обязательно)", text: $name)
+                } footer: {
+                    Text(!address.isEmpty && Address.site(for: address) == nil
+                         ? "Такой адрес не подойдёт. Проверьте, нет ли лишних пробелов."
+                         : "У сайта будет свой отдельный вход.")
+                }
+            }
+            .screen()
+            .navigationTitle("Новый сайт")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Отмена") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Добавить") {
+                        guard let url = Address.site(for: address) else { return }
+                        _ = library.addOwn(name: name, url: url)
+                        dismiss()
+                    }
+                    .disabled(Address.site(for: address) == nil)
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+}

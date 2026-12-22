@@ -1,0 +1,22 @@
+name: Node
+
+on:
+  push:
+    paths: [node/**, .github/workflows/node.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: node
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+          cache: false
+      - run: test -z "$(gofmt -l .)" && go vet ./... && go test -race ./...

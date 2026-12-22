@@ -1,0 +1,39 @@
+import SwiftUI
+
+struct RootView: View {
+    @Environment(Browser.self) private var browser
+    @Environment(Library.self) private var library
+    @State private var section = Section.home
+
+    enum Section { case home, tabs, history, downloads, settings }
+
+    var body: some View {
+        @Bindable var browser = browser
+        ZStack {
+            TabView(selection: $section) {
+                HomeView().tabItem { Label("Главная", systemImage: "square.grid.2x2.fill") }.tag(Section.home)
+                TabsView(goHome: { section = .home })
+                    .tabItem { Label("Вкладки", systemImage: "square.on.square") }.tag(Section.tabs)
+                    .badge(browser.tabs.count)
+                HistoryView().tabItem { Label("История", systemImage: "clock") }.tag(Section.history)
+                DownloadsView().tabItem { Label("Загрузки", systemImage: "arrow.down.circle") }.tag(Section.downloads)
+                SettingsView().tabItem { Label("Настройки", systemImage: "gearshape") }.tag(Section.settings)
+            }
+            .accessibilityHidden(browser.isOpen)
+            if browser.isOpen, let tab = browser.selected {
+                BrowserView(tab: tab, showHome: { section = .home; browser.isOpen = false },
+                            showTabs: { section = .tabs; browser.isOpen = false })
+                    .id(tab.id)
+                    .transition(.move(edge: .bottom))
+                    .zIndex(1)
+            }
+        }
+        .animation(.snappy(duration: 0.25), value: browser.isOpen)
+        .alert("Открыто уже \(Browser.tabLimit) вкладок", isPresented: $browser.limitReached) {
+            Button("Показать вкладки") { section = .tabs; browser.isOpen = false }
+            Button("Отмена", role: .cancel) {}
+        } message: {
+            Text("Закройте одну из них, чтобы открыть новую.")
+        }
+    }
+}

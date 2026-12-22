@@ -1,0 +1,8 @@
+ios/*.xcodeproj
+ios/Generated
+ios/build
+node/node
+users.txt
+*.key
+*.crt
+.DS_Store

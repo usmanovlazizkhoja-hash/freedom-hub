@@ -1,0 +1,219 @@
+{
+  "version": 1,
+  "services": [
+    {
+      "id": "instagram",
+      "name": "Instagram",
+      "url": "https://www.instagram.com/",
+      "category": "Общение",
+      "summary": "Фото, видео и сообщения",
+      "color": "E1306C",
+      "hosts": [
+        "instagram.com"
+      ],
+      "storeID": "B8F4F3A8-FA3A-5252-993E-4FA1FC3F35BF",
+      "desktop": false,
+      "status": "testing"
+    },
+    {
+      "id": "facebook",
+      "name": "Facebook",
+      "url": "https://m.facebook.com/",
+      "category": "Общение",
+      "summary": "Лента, группы и друзья",
+      "color": "1877F2",
+      "hosts": [
+        "facebook.com",
+        "fb.com"
+      ],
+      "storeID": "31FAC33B-10A3-56B9-A7B1-29CE99833262",
+      "desktop": false,
+      "status": "testing"
+    },
+    {
+      "id": "whatsapp",
+      "name": "WhatsApp",
+      "url": "https://web.whatsapp.com/",
+      "category": "Общение",
+      "summary": "Переписка через веб-версию",
+      "color": "1FAF55",
+      "hosts": [
+        "whatsapp.com"
+      ],
+      "storeID": "EB0CCDF1-0A56-5B17-B741-13C3B06A0455",
+      "desktop": true,
+      "status": "testing"
+    },
+    {
+      "id": "telegram",
+      "name": "Telegram",
+      "url": "https://web.telegram.org/",
+      "category": "Общение",
+      "summary": "Чаты и каналы",
+      "color": "2A9BD8",
+      "hosts": [
+        "telegram.org",
+        "t.me"
+      ],
+      "storeID": "64114570-6CFB-57FA-93DE-801C39FB0967",
+      "desktop": false,
+      "status": "testing"
+    },
+    {
+      "id": "x",
+      "name": "X",
+      "url": "https://x.com/",
+      "category": "Общение",
+      "summary": "Новости и короткие записи",
+      "color": "475569",
+      "hosts": [
+        "x.com",
+        "twitter.com"
+      ],
+      "storeID": "8E43E4D3-BDFC-57B7-9550-0D2EC1E9C276",
+      "desktop": false,
+      "status": "testing"
+    },
+    {
+      "id": "reddit",
+      "name": "Reddit",
+      "url": "https://www.reddit.com/",
+      "category": "Общение",
+      "summary": "Обсуждения по темам",
+      "color": "E8501A",
+      "hosts": [
+        "reddit.com"
+      ],
+      "storeID": "B79F0E53-2B94-55FD-A878-AA26F5514B81",
+      "desktop": false,
+      "status": "testing"
+    },
+    {
+      "id": "discord",
+      "name": "Discord",
+      "url": "https://discord.com/app",
+      "category": "Общение",
+      "summary": "Сообщества и чаты",
+      "color": "5865F2",
+      "hosts": [
+        "discord.com"
+      ],
+      "storeID": "D89BDBE3-1FA7-5CCE-B33D-AABFFEE6BB70",
+      "desktop": false,
+      "status": "testing"
+    },
+    {
+      "id": "youtube",
+      "name": "YouTube",
+      "url": "https://m.youtube.com/",
+      "category": "Видео",
+      "summary": "Ролики без входа в аккаунт",
+      "color": "E02F2F",
+      "hosts": [
+        "youtube.com",
+        "youtu.be"
+      ],
+      "storeID": "A9399B31-0C88-5CA3-9924-F7680265BE97",
+      "desktop": false,
+      "status": "testing"
+    },
+    {
+      "id": "tiktok",
+      "name": "TikTok",
+      "url": "https://www.tiktok.com/",
+      "category": "Видео",
+      "summary": "Короткие видео",
+      "color": "0F9FA8",
+      "hosts": [
+        "tiktok.com"
+      ],
+      "storeID": "9E49BE1A-D60F-5722-A56B-3BCE73804E4E",
+      "desktop": false,
+      "status": "testing"
+    },
+    {
+      "id": "twitch",
+      "name": "Twitch",
+      "url": "https://m.twitch.tv/",
+      "category": "Видео",
+      "summary": "Прямые эфиры",
+      "color": "8B4DF0",
+      "hosts": [
+        "twitch.tv"
+      ],
+      "storeID": "60B67028-BCE7-5B2E-895F-73752AD89E8F",
+      "desktop": false,
+      "status": "testing"
+    },
+    {
+      "id": "linkedin",
+      "name": "LinkedIn",
+      "url": "https://www.linkedin.com/",
+      "category": "Работа",
+      "summary": "Работа и деловые связи",
+      "color": "0A66C2",
+      "hosts": [
+        "linkedin.com"
+      ],
+      "storeID": "B2D652BE-05C7-566B-B8BB-2FFDE95F2CE9",
+      "desktop": false,
+      "status": "testing"
+    },
+    {
+      "id": "github",
+      "name": "GitHub",
+      "url": "https://github.com/",
+      "category": "Работа",
+      "summary": "Код и проекты",
+      "color": "6E5494",
+      "hosts": [
+        "github.com"
+      ],
+      "storeID": "8994133E-8C6E-5118-B911-057219713033",
+      "desktop": false,
+      "status": "testing"
+    },
+    {
+      "id": "translate",
+      "name": "Переводчик",
+      "url": "https://translate.google.com/",
+      "category": "Полезное",
+      "summary": "Перевод текста и сайтов",
+      "color": "3B7DED",
+      "hosts": [
+        "translate.google.com"
+      ],
+      "storeID": "B4052A1F-53CF-5E69-856B-692B4CF2A2A5",
+      "desktop": false,
+      "status": "testing"
+    },
+    {
+      "id": "wikipedia",
+      "name": "Википедия",
+      "url": "https://ru.wikipedia.org/",
+      "category": "Полезное",
+      "summary": "Свободная энциклопедия",
+      "color": "64748B",
+      "hosts": [
+        "wikipedia.org"
+      ],
+      "storeID": "025214B8-5313-5CFB-B106-4D16287BE2DD",
+      "desktop": false,
+      "status": "testing"
+    },
+    {
+      "id": "pinterest",
+      "name": "Pinterest",
+      "url": "https://www.pinterest.com/",
+      "category": "Полезное",
+      "summary": "Идеи и картинки",
+      "color": "C8232C",
+      "hosts": [
+        "pinterest.com"
+      ],
+      "storeID": "2C1CC34D-AC41-5475-960D-BA51D6480402",
+      "desktop": false,
+      "status": "testing"
+    }
+  ]
+}

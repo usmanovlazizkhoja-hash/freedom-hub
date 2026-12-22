@@ -1,0 +1,55 @@
+import SwiftUI
+
+@main
+struct FreedomHubApp: App {
+    @State private var library: Library
+    @State private var downloads: Downloads
+    @State private var connection: Connection
+    @State private var browser: Browser
+    @AppStorage("theme") private var theme = Theme.dark
+
+    init() {
+        let library = Library()
+        let downloads = Downloads()
+        let connection = Connection()
+        _library = State(initialValue: library)
+        _downloads = State(initialValue: downloads)
+        _connection = State(initialValue: connection)
+        _browser = State(initialValue: Browser(library: library, downloads: downloads, route: connection.route))
+    }
+
+    var body: some Scene {
+        WindowGroup {
+            RootView()
+                .environment(library)
+                .environment(downloads)
+                .environment(connection)
+                .environment(browser)
+                .preferredColorScheme(theme.scheme)
+                .task { await connection.check() }
+                .onReceive(NotificationCenter.default.publisher(
+                    for: UIApplication.didReceiveMemoryWarningNotification)) { _ in browser.freeMemory() }
+        }
+    }
+}
+
+enum Theme: String, CaseIterable, Identifiable {
+    case dark, light, system
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .dark: "Тёмная"
+        case .light: "Светлая"
+        case .system: "Как на iPhone"
+        }
+    }
+
+    var scheme: ColorScheme? {
+        switch self {
+        case .dark: .dark
+        case .light: .light
+        case .system: nil
+        }
+    }
+}
