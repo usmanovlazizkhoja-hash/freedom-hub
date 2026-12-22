@@ -68,4 +68,4 @@ jobs:
         run: |
           mkdir -p shots && zip -qr shots.zip shots
           gh release delete android-screens --yes --cleanup-tag || true
-          gh release create android-screens shots.zip --target "$GITHUB_SHA" --prerelease --title "Android screens" --notes "${GITHUB_SHA::7}"
+          gh release create android-screens shots.zip --prerelease --title "Android screens" --notes "${GITHUB_SHA::7}"

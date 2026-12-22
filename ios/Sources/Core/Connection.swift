@@ -16,6 +16,9 @@ final class Connection {
     private(set) var address: NodeAddress
     private(set) var key: String
 
+    /// A server from a link or a pasted code. Nothing changes until the person agrees.
+    var offered: ServerCode?
+
     private let defaults: UserDefaults
     private let monitor = NWPathMonitor()
 
@@ -49,6 +52,12 @@ final class Connection {
         self.address = address
         self.key = key
         return true
+    }
+
+    /// Switches the server on, but only one that answers: otherwise every site would stop opening.
+    func connect(_ code: ServerCode) async -> Bool {
+        guard await Self.reaches(through: .node(code.address, key: code.key)) else { return false }
+        return save(enabled: true, address: code.address, key: code.key)
     }
 
     func check() async {

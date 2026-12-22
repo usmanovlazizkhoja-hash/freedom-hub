@@ -1,6 +1,7 @@
 package freedomhub
 
 import android.content.Intent
+import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -9,6 +10,8 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -60,11 +63,11 @@ class ScreensTest {
         find(By.text("Загрузки")).click()
         find(By.text("Загрузок пока нет"))
         find(By.text("Настройки")).click()
-        find(By.text("Сетевой узел"))
+        find(By.text("Мой сервер"))
         picture("4-settings")
-        find(By.text("Сетевой узел")).click()
-        find(By.text("Сохранить"))
-        picture("5-node")
+        find(By.text("Мой сервер")).click()
+        find(By.text("Вписать вручную"))
+        picture("5-server")
         device.pressBack()
         find(By.text("Главная")).click()
         for ((index, id) in listOf("instagram", "facebook", "whatsapp").withIndex()) {
@@ -78,5 +81,45 @@ class ScreensTest {
         find(By.text("Вкладки")).click()
         find(By.text("Закрыть все")).click()
         assertNotNull(find(By.text("Вкладок пока нет")))
+    }
+
+    /** What the biggest sites answer to an address of a data centre: this test runs in one. Only pictures. */
+    @Test fun sitesFromDataCentre() {
+        for (site in listOf("www.tiktok.com", "www.tiktok.com/@nasa", "www.instagram.com/nasa/", "m.youtube.com")) {
+            find(By.res("search")).click()
+            find(By.res("search")).text = site
+            device.pressEnter()
+            find(By.res("browser-home"))
+            Thread.sleep(25_000)
+            picture("site-" + site.filter(Char::isLetterOrDigit))
+            find(By.res("browser-home")).click()
+        }
+    }
+
+    /** From the code of a server to the question about it and back to direct pages. */
+    @Test fun serverCode() {
+        val key = InstrumentationRegistry.getArguments().getString("hubKey")
+        assumeTrue("no test node", key != null)
+        fun offer(key: String?) = runner.targetContext.startActivity(Intent(Intent.ACTION_VIEW,
+            Uri.parse("freedomhub://server?host=10.0.2.2&port=18443&user=ci&key=$key")).setPackage(app).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        offer("wrong")
+        find(By.text("Подключить")).click()
+        find(By.text("Сервер пока не отвечает"))
+        picture("9-server-silent")
+        find(By.text("Отмена")).click()
+        offer(key)
+        find(By.text("Подключить сервер?"))
+        picture("10-server-offer")
+        find(By.text("Подключить")).click()
+        find(By.text("Сервер подключён"))
+        picture("11-server-connected")
+        // The restart would end this test too, so the server is switched off again.
+        find(By.text("Позже")).click()
+        find(By.text("Настройки")).click()
+        find(By.text("Мой сервер")).click()
+        find(By.text("Перезапустить"))
+        picture("12-server-settings")
+        find(By.text("Открывать сайты через сервер")).click()
+        assertTrue(device.wait(Until.gone(By.text("Перезапустить")), 10_000))
     }
 }

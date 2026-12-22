@@ -38,14 +38,14 @@ import java.util.UUID
 /** One open site. Its web view can be dropped to free memory; the address stays. */
 class Tab(val service: Service, url: String, private val browser: Browser, val opener: Tab? = null) {
     sealed class Problem(val title: String, val advice: String) {
-        data object RouteBlocked : Problem("Сетевой узел не настроен",
-            "Узел включён, но им нельзя воспользоваться. Проверьте его в настройках: напрямую сайты сейчас не открываются.")
+        data object RouteBlocked : Problem("Сервер не настроен",
+            "Сервер включён, но им нельзя воспользоваться. Проверьте его в настройках: напрямую сайты сейчас не открываются.")
         data object Offline : Problem("Нет интернета", "Проверьте Wi-Fi или мобильную сеть и попробуйте ещё раз.")
-        data object NodeUnavailable : Problem("Сетевой узел не отвечает",
-            "Сайты не открываются напрямую, пока узел включён. Попробуйте позже или проверьте настройки узла.")
-        data object NodeKey : Problem("Сетевой узел не принял ключ", "Проверьте имя и ключ узла в настройках.")
-        data object NodeRefused : Problem("Узел не смог открыть сайт",
-            "Сам узел работает, но сайт через него не ответил. Проверьте адрес или попробуйте позже.")
+        data object NodeUnavailable : Problem("Сервер не отвечает",
+            "Сайты не открываются напрямую, пока ваш сервер включён. Попробуйте позже или проверьте его в настройках.")
+        data object NodeKey : Problem("Сервер не принял ключ", "Подключите сервер заново его кодом: «Настройки», «Мой сервер».")
+        data object NodeRefused : Problem("Сервер не смог открыть сайт",
+            "Сам сервер работает, но сайт через него не ответил. Проверьте адрес или попробуйте позже.")
         data object NotFound : Problem("Сайт не найден", "Проверьте, правильно ли написан адрес.")
         data object Unsafe : Problem("Соединение небезопасно",
             "Сайт не смог подтвердить, что он настоящий. Лучше не вводить на нём пароли.")

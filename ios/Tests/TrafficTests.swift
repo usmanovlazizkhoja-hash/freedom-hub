@@ -204,11 +204,20 @@ final class TrafficTests: XCTestCase {
     func testComputerPagesFitTheScreen() async throws {
         let browser = browser(.direct)
         let tab = try await visit(page("site", "/wide"), browser)
+        // The width of a page means something only on a real screen.
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 402, height: 874))
+        let view = try XCTUnwrap(tab.webView)
+        view.frame = window.bounds
+        window.addSubview(view)
+        window.isHidden = false
+        defer { window.isHidden = true }
         tab.toggleDesktop()
         try await waitUntil("the whole width") {
             let width = try? await script("return String(innerWidth >= 700 && document.documentElement.scrollWidth <= innerWidth + 1)", tab)
             return width == "true"
         }
+        let size = try await script("return innerWidth + ' ' + document.documentElement.scrollWidth", tab)
+        print("wide page:", size, "zoom", tab.webView?.scrollView.zoomScale ?? 0)
         browser.closeAll()
     }
 

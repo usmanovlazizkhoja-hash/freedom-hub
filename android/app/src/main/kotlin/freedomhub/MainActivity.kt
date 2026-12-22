@@ -16,6 +16,7 @@ import androidx.core.content.edit
 import freedomhub.core.Browser
 import freedomhub.core.Downloads
 import freedomhub.core.Library
+import freedomhub.core.ServerCode
 import freedomhub.core.Service
 import freedomhub.ui.HubTheme
 import freedomhub.ui.LocalIcons
@@ -37,6 +38,7 @@ class MainActivity : ComponentActivity() {
         val library = Library(Service.catalog(assets.open("catalog.json").reader().readText()), File(filesDir, "library.json"))
         browser = Browser(this, library, Downloads(applicationContext, connection.route), connection.route)
         connection.check()
+        if (savedInstanceState == null) offerServer(intent)
         setContent {
             val dark = isDark(theme)
             LaunchedEffect(dark) {
@@ -55,6 +57,16 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        offerServer(intent)
+    }
+
+    private fun offerServer(intent: Intent) {
+        val code = intent.dataString?.let(ServerCode::parse) ?: return
+        (application as HubApplication).connection.offered = code
     }
 
     override fun onStart() {

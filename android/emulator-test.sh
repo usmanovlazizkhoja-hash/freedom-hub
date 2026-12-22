@@ -4,11 +4,13 @@
 set -eo pipefail
 cd "$(dirname "$0")"
 SDK=$ANDROID_HOME ADB=$ANDROID_HOME/platform-tools/adb APP=io.github.usmanovlazizkhoja_hash.freedomhub
-mkdir -p shots
+export ANDROID_AVD_HOME=$HOME/.android/avd # otherwise the two tools below may look in different places
+mkdir -p shots "$ANDROID_AVD_HOME"
 echo no | "$SDK/cmdline-tools/latest/bin/avdmanager" create avd -f -n "hub" -k "$1" -d pixel_6 > /dev/null
 "$SDK/emulator/emulator" -avd hub -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 > emulator.log 2>&1 &
 trap '$ADB emu kill || true; sleep 5' EXIT
-timeout 300 $ADB wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
+timeout 300 $ADB wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done' \
+  || { echo "the emulator did not start"; tail -40 emulator.log; exit 1; }
 $ADB shell settings put global window_animation_scale 0
 $ADB shell settings put global transition_animation_scale 0
 $ADB shell settings put global animator_duration_scale 0

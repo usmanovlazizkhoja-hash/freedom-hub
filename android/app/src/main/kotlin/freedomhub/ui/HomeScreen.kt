@@ -229,11 +229,11 @@ private fun ConnectionBanner(connection: Connection) {
     val signs = LocalSigns.current
     when {
         !connection.isOnline -> Line("Нет интернета", Icons.Default.WifiOff, signs.bad)
-        connection.route == Route.Blocked -> Line("Сетевой узел включён, но не настроен. Сайты не откроются.", Icons.Default.Warning, signs.bad)
+        connection.route == Route.Blocked -> Line("Сервер включён, но не настроен. Сайты не откроются.", Icons.Default.Warning, signs.bad)
         connection.route is Route.Node -> when (connection.nodeState) {
-            Connection.NodeState.Works -> Line("Сетевой узел работает", Icons.Default.Shield, signs.good)
-            Connection.NodeState.Failed -> Line("Сетевой узел не отвечает. Сайты не откроются.", Icons.Default.Warning, signs.bad)
-            else -> Line("Проверяю сетевой узел", Icons.Default.Shield, MaterialTheme.colorScheme.onSurfaceVariant)
+            Connection.NodeState.Works -> Line("Мой сервер работает", Icons.Default.Shield, signs.good)
+            Connection.NodeState.Failed -> Line("Сервер не отвечает. Сайты не откроются.", Icons.Default.Warning, signs.bad)
+            else -> Line("Проверяю сервер", Icons.Default.Shield, MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

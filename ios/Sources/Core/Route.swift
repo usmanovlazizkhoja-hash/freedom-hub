@@ -16,6 +16,24 @@ struct NodeAddress: Codable, Equatable {
     }
 }
 
+/// Everything needed to connect a server, in one line of text: `freedomhub://server?host=…&port=…&user=…&key=…`.
+/// The page in `server/` makes it, also as a picture for the camera.
+struct ServerCode: Equatable, Identifiable {
+    var address: NodeAddress
+    var key: String
+    var id: String { address.host }
+
+    init?(_ text: String) {
+        guard let parts = URLComponents(string: text.trimmingCharacters(in: .whitespacesAndNewlines)),
+              parts.scheme?.lowercased() == "freedomhub", parts.host == "server" else { return nil }
+        func value(_ name: String) -> String { parts.queryItems?.first { $0.name == name }?.value ?? "" }
+        // A code always means an encrypted connection: a stranger's link must not switch it off.
+        address = NodeAddress(host: value("host"), port: Int(value("port")) ?? 0, user: value("user"))
+        key = value("key")
+        guard address.isComplete, !key.isEmpty else { return nil }
+    }
+}
+
 /// How the browser reaches the internet. It is chosen once, when the app starts: WebKit keeps
 /// connections that are already open on their old route (WebKit bug 316948).
 enum Route: Equatable {

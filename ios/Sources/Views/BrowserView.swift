@@ -77,7 +77,7 @@ struct BrowserView: View {
                             .accessibilityIdentifier("domain")
                         if browser.usesNode {
                             Image(systemName: "shield.fill").font(.caption).foregroundStyle(Color(.quiet))
-                                .accessibilityLabel("Через сетевой узел")
+                                .accessibilityLabel("Через мой сервер")
                         }
                     }
                     .frame(maxWidth: .infinity)

@@ -36,6 +36,9 @@ class Connection(context: Context) {
     var nodeState by mutableStateOf(NodeState.Unknown)
         private set
 
+    /** A server from a link or a pasted code. Nothing changes until the person agrees. */
+    var offered by mutableStateOf<ServerCode?>(null)
+
     val needsRestart: Boolean get() = Route.resolve(enabled, address, key) != route
 
     init {
@@ -60,6 +63,14 @@ class Connection(context: Context) {
         this.address = address
         this.key = key
         return true
+    }
+
+    /** Switches the server on, but only one that answers: otherwise every site would stop opening. */
+    fun connect(code: ServerCode, done: (Boolean) -> Unit) {
+        thread {
+            val works = reaches(Route.Node(code.address, code.key))
+            main.post { done(works && save(true, code.address, code.key)) }
+        }
     }
 
     fun check() {

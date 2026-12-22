@@ -65,7 +65,7 @@ final class ScreensTests: XCTestCase {
         app.tabBars.buttons["Загрузки"].tap()
         XCTAssertTrue(app.staticTexts["Загрузок пока нет"].waitForExistence(timeout: 10))
         app.tabBars.buttons["Настройки"].tap()
-        XCTAssertTrue(app.staticTexts["Сетевой узел"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Мой сервер"].waitForExistence(timeout: 10))
         picture("4-settings")
 
         app.tabBars.buttons["Главная"].tap()
@@ -74,7 +74,53 @@ final class ScreensTests: XCTestCase {
             XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 20))
             sleep(12)
             picture("\(index + 5)-\(id)")
+            let next = app.webViews.buttons["Continue to WhatsApp Web"]
+            if id == "whatsapp", next.exists {
+                next.tap()
+                sleep(15)
+                picture("8-whatsapp-code")
+            }
             app.buttons["browser-home"].tap()
         }
+    }
+
+    /// From the code to a page that goes through the person's own server.
+    func testServerCode() throws {
+        let values = ProcessInfo.processInfo.environment
+        guard let port = values["HUB_NODE_TLS_PORT"], let user = values["HUB_NODE_USER"],
+              let key = values["HUB_NODE_KEY"] else { throw XCTSkip("no test node") }
+        app.launch()
+        XCTAssertTrue(app.textFields["search"].waitForExistence(timeout: 20))
+        XCUIDevice.shared.system.open(URL(string: "freedomhub://server?host=127.0.0.1&port=\(port)&user=\(user)&key=\(key)")!)
+        let open = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Open"]
+        if open.waitForExistence(timeout: 5) { open.tap() }
+        let connect = app.buttons["Подключить"]
+        XCTAssertTrue(connect.waitForExistence(timeout: 20))
+        sleep(1)
+        picture("9-server-offer")
+        connect.tap()
+        XCTAssertTrue(app.staticTexts["Сервер подключён"].waitForExistence(timeout: 30))
+        picture("10-server-connected")
+        app.buttons["Закрыть Freedom Hub"].tap()
+        XCTAssertTrue(app.wait(for: .notRunning, timeout: 10))
+
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Мой сервер работает"].waitForExistence(timeout: 30))
+        let search = app.textFields["search"]
+        search.tap()
+        search.typeText("example.com\n")
+        XCTAssertTrue(app.webViews.staticTexts["Learn more"].waitForExistence(timeout: 40))
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Через мой сервер'")).firstMatch.exists)
+        picture("11-through-server")
+        app.buttons["browser-tabs"].tap()
+        app.buttons["Закрыть все"].tap()
+
+        app.tabBars.buttons["Настройки"].tap()
+        app.staticTexts["Мой сервер"].tap()
+        let on = app.switches["Открывать сайты через сервер"]
+        XCTAssertTrue(on.waitForExistence(timeout: 10))
+        picture("12-server-settings")
+        on.switches.firstMatch.tap()
+        XCTAssertTrue(app.buttons["Закрыть Freedom Hub"].waitForExistence(timeout: 10))
     }
 }

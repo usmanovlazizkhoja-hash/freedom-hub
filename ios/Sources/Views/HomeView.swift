@@ -174,12 +174,12 @@ struct ConnectionBanner: View {
         if !connection.isOnline {
             line("Нет интернета", "wifi.slash", Color(.bad))
         } else if connection.route == .blocked {
-            line("Сетевой узел включён, но не настроен. Сайты не откроются.", "exclamationmark.triangle.fill", Color(.bad))
+            line("Сервер включён, но не настроен. Сайты не откроются.", "exclamationmark.triangle.fill", Color(.bad))
         } else if case .node = connection.route {
             switch connection.nodeState {
-            case .works: line("Сетевой узел работает", "checkmark.shield.fill", Color(.good))
-            case .failed: line("Сетевой узел не отвечает. Сайты не откроются.", "exclamationmark.triangle.fill", Color(.bad))
-            case .checking, .unknown: line("Проверяю сетевой узел", "shield", Color(.quiet))
+            case .works: line("Мой сервер работает", "checkmark.shield.fill", Color(.good))
+            case .failed: line("Сервер не отвечает. Сайты не откроются.", "exclamationmark.triangle.fill", Color(.bad))
+            case .checking, .unknown: line("Проверяю сервер", "shield", Color(.quiet))
             }
         }
     }

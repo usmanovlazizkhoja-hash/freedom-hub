@@ -179,4 +179,16 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(Downloads.safeName("отчёт.pdf"), "отчёт.pdf")
         XCTAssertTrue(Downloads.safeName(String(repeating: "a", count: 300) + ".pdf").hasSuffix(".pdf"))
     }
+
+    func testServerCode() throws {
+        let code = try XCTUnwrap(ServerCode(" freedomhub://server?host=5.75.200.10&port=443&user=me&key=a-b_c\n"))
+        XCTAssertEqual(code.address, NodeAddress(host: "5.75.200.10", port: 443, user: "me", encrypted: true))
+        XCTAssertEqual(code.key, "a-b_c")
+        for bad in ["", "hello", "https://server?host=1.1.1.1&port=443&user=me&key=k",
+                    "freedomhub://server?host=1.1.1.1&port=443&user=me", "freedomhub://server?host=&port=443&user=me&key=k",
+                    "freedomhub://server?host=1.1.1.1/x&port=443&user=me&key=k", "freedomhub://server?host=1.1.1.1&port=0&user=me&key=k",
+                    "freedomhub://other?host=1.1.1.1&port=443&user=me&key=k"] {
+            XCTAssertNil(ServerCode(bad), bad)
+        }
+    }
 }

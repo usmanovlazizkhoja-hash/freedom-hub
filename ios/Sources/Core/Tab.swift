@@ -11,9 +11,9 @@ final class Tab: NSObject, Identifiable {
 
         var title: String {
             switch self {
-            case .routeBlocked: "Сетевой узел не настроен"
+            case .routeBlocked: "Сервер не настроен"
             case .offline: "Нет интернета"
-            case .nodeUnavailable: "Сетевой узел не отвечает"
+            case .nodeUnavailable: "Сервер не отвечает"
             case .notFound: "Сайт не найден"
             case .unsafe: "Соединение небезопасно"
             case .noEncryption: "Сайт работает без защиты"
@@ -25,9 +25,9 @@ final class Tab: NSObject, Identifiable {
 
         var advice: String {
             switch self {
-            case .routeBlocked: "Узел включён, но не заполнен. Проверьте его в настройках: напрямую сайты сейчас не открываются."
+            case .routeBlocked: "Сервер включён, но не заполнен. Проверьте его в настройках: напрямую сайты сейчас не открываются."
             case .offline: "Проверьте Wi-Fi или мобильную сеть и попробуйте ещё раз."
-            case .nodeUnavailable: "Сайты не открываются напрямую, пока узел включён. Попробуйте позже или проверьте настройки узла."
+            case .nodeUnavailable: "Сайты не открываются напрямую, пока ваш сервер включён. Попробуйте позже или проверьте его в настройках."
             case .notFound: "Проверьте, правильно ли написан адрес."
             case .unsafe: "Сайт не смог подтвердить, что он настоящий. Лучше не вводить на нём пароли."
             case .noEncryption: "Он не умеет шифровать связь, и введённое на нём могут увидеть чужие. Freedom Hub такие сайты не открывает."

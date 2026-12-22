@@ -62,6 +62,22 @@ final class BrowserNetworkTests: XCTestCase {
         XCTAssertEqual(tab.title, "Example Domain")
     }
 
+    /// A person's own server has no name, only an address, and its certificate is for that address.
+    func testPageOpensThroughServerWithoutName() async throws {
+        guard let port = env["HUB_NODE_TLS_PORT"], let user = env["HUB_NODE_USER"],
+              let key = env["HUB_NODE_KEY"] else { throw XCTSkip("no test node") }
+        let code = try XCTUnwrap(ServerCode("freedomhub://server?host=127.0.0.1&port=\(port)&user=\(user)&key=\(key)"))
+        let tab = try await opens(.node(code.address, key: code.key), "https://example.net/")
+        XCTAssertNil(tab.problem)
+        XCTAssertEqual(tab.title, "Example Domain")
+        let connection = Connection(defaults: UserDefaults(suiteName: UUID().uuidString)!, key: nil)
+        var wrong = code
+        wrong.key = "wrong"
+        let connected = await connection.connect(wrong)
+        XCTAssertFalse(connected)
+        XCTAssertFalse(connection.enabled, "a server that does not let us in must not be switched on")
+    }
+
     func testWrongKeyOpensNothing() async throws {
         let tab = try await opens(node(port: "HUB_NODE_PORT", encrypted: false, key: "wrong"), "https://example.com/")
         XCTAssertNotEqual(tab.title, "Example Domain")

@@ -184,7 +184,7 @@ private fun TopBar(browser: Browser, tab: Tab) {
                 // A long name is cut from the left: its end shows whose site it is.
                 Text(Address.displayHost(tab.url), Modifier.weight(1f, fill = false).testTag("domain"), maxLines = 1,
                     overflow = TextOverflow.StartEllipsis, color = colors.onSurface)
-                if (browser.usesNode) Icon(Icons.Default.Shield, "Через сетевой узел", Modifier.size(16.dp), colors.onSurfaceVariant)
+                if (browser.usesNode) Icon(Icons.Default.Shield, "Через мой сервер", Modifier.size(16.dp), colors.onSurfaceVariant)
             }
             IconButton({ if (tab.isLoading) tab.stop() else tab.reload() }) {
                 Icon(if (tab.isLoading) Icons.Default.Close else Icons.Default.Refresh, if (tab.isLoading) "Остановить" else "Обновить",

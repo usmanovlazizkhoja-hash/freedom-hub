@@ -45,7 +45,7 @@ jobs:
           KEY=$(sed -n 's/^Key for the app (shown once): *//p' key.txt)
           D=hub-check.example.com
           openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj "/CN=localhost" \
-            -addext "subjectAltName=DNS:localhost,DNS:site.$D,DNS:hidden.$D,DNS:hidden6.$D,DNS:control.$D" \
+            -addext "subjectAltName=DNS:localhost,IP:127.0.0.1,DNS:site.$D,DNS:hidden.$D,DNS:hidden6.$D,DNS:control.$D" \
             -addext "extendedKeyUsage=serverAuth" -keyout tls.key -out tls.crt
           xcrun simctl keychain "$DEVICE" add-root-cert tls.crt
           echo "127.0.0.1 site.$D" | sudo tee -a /etc/hosts

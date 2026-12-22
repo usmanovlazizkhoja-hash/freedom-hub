@@ -12,6 +12,7 @@ import freedomhub.core.LinkPolicy
 import freedomhub.core.LinkPolicy.Decision
 import freedomhub.core.NodeAddress
 import freedomhub.core.Route
+import freedomhub.core.ServerCode
 import freedomhub.core.SavedTab
 import freedomhub.core.Service
 import freedomhub.core.Tab
@@ -137,6 +138,16 @@ class CoreTest {
             <link rel="icon" type="image/svg+xml" href="/x.svg"><link rel="stylesheet" href="/icon.css"><link rel=icon href="http://a.b/c.png">"""
         assertEquals(listOf("https://cdn.example/big.png?a=1&b=2", "https://site.example/a/touch.png", "https://site.example/small.ico",
             "https://site.example/apple-touch-icon.png", "https://site.example/favicon.ico"), Icons.candidates(html, "https://site.example/a/b"))
+    }
+
+    @Test fun serverCode() {
+        val code = ServerCode.parse(" freedomhub://server?host=5.75.200.10&port=443&user=me&key=a-b_c\n")!!
+        assertEquals(NodeAddress("5.75.200.10", 443, "me", encrypted = true), code.address)
+        assertEquals("a-b_c", code.key)
+        for (bad in listOf("", "hello world", "https://server?host=1.1.1.1&port=443&user=me&key=k",
+            "freedomhub://server?host=1.1.1.1&port=443&user=me", "freedomhub://server?host=&port=443&user=me&key=k",
+            "freedomhub://server?host=1.1.1.1/x&port=443&user=me&key=k", "freedomhub://server?host=1.1.1.1&port=0&user=me&key=k",
+            "freedomhub://other?host=1.1.1.1&port=443&user=me&key=k", "freedomhub:server")) assertNull(bad, ServerCode.parse(bad))
     }
 
     @Test fun errorsBecomeClearMessages() {

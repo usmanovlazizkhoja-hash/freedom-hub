@@ -98,6 +98,7 @@ fun Root(browser: Browser, connection: Connection, theme: Theme, restart: () -> 
                 key(tab.id) { BrowserScreen(browser, tab, home = { show(Section.Home) }, tabs = { show(Section.Tabs) }) }
             }
         }
+        connection.offered?.let { code -> ConnectDialog(connection, code, restart) { connection.offered = null } }
         if (browser.limitReached) {
             val close = { browser.limitReached = false }
             AlertDialog(

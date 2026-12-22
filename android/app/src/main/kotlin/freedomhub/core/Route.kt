@@ -3,6 +3,8 @@ package freedomhub.core
 import androidx.webkit.ProxyConfig
 import androidx.webkit.ProxyController
 import androidx.webkit.WebViewFeature
+import java.net.URI
+import java.net.URISyntaxException
 
 /** Address of a Freedom Hub node. The key is kept separately, see [KeyBox]. */
 data class NodeAddress(
@@ -14,6 +16,24 @@ data class NodeAddress(
 ) {
     val isComplete: Boolean
         get() = host.isNotEmpty() && user.isNotEmpty() && port in 1..65535 && host.none { it in "/: " || it.isWhitespace() }
+}
+
+/**
+ * Everything needed to connect a server, in one line of text: `freedomhub://server?host=…&port=…&user=…&key=…`.
+ * The page in `server/` makes it.
+ */
+class ServerCode(val address: NodeAddress, val key: String) {
+    companion object {
+        fun parse(text: String): ServerCode? {
+            val uri = try { URI(text.trim()) } catch (_: URISyntaxException) { return null }
+            if (!uri.scheme.equals("freedomhub", ignoreCase = true) || uri.authority != "server") return null
+            val values = uri.query.orEmpty().split('&').associate { it.substringBefore('=') to it.substringAfter('=', "") }
+            // A code always means an encrypted connection: a stranger's link must not switch it off.
+            val address = NodeAddress(values["host"].orEmpty(), values["port"]?.toIntOrNull() ?: 0, values["user"].orEmpty())
+            val key = values["key"].orEmpty()
+            return if (address.isComplete && key.isNotEmpty()) ServerCode(address, key) else null
+        }
+    }
 }
 
 /** How the app reaches the internet. It is chosen once, when the app starts, so that nothing keeps an old route. */

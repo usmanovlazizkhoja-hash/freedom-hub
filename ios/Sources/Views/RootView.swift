@@ -3,12 +3,14 @@ import SwiftUI
 struct RootView: View {
     @Environment(Browser.self) private var browser
     @Environment(Library.self) private var library
+    @Environment(Connection.self) private var connection
     @State private var section = Section.home
 
     enum Section { case home, tabs, history, downloads, settings }
 
     var body: some View {
         @Bindable var browser = browser
+        @Bindable var connection = connection
         ZStack {
             TabView(selection: $section) {
                 HomeView().tabItem { Label("Главная", systemImage: "square.grid.2x2.fill") }.tag(Section.home)
@@ -29,6 +31,8 @@ struct RootView: View {
             }
         }
         .animation(.snappy(duration: 0.25), value: browser.isOpen)
+        .onOpenURL { connection.offered = ServerCode($0.absoluteString) }
+        .sheet(item: $connection.offered) { ConnectView(code: $0) }
         .alert("Открыто уже \(Browser.tabLimit) вкладок", isPresented: $browser.limitReached) {
             Button("Показать вкладки") { section = .tabs; browser.isOpen = false }
             Button("Отмена", role: .cancel) {}

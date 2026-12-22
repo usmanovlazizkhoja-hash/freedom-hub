@@ -19,6 +19,9 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDevelopmentRegion: ru
+        CFBundleURLTypes:
+          - CFBundleURLName: server
+            CFBundleURLSchemes: [freedomhub]
         UILaunchScreen:
           UIColorName: Background
         UIRequiresFullScreen: false
@@ -35,7 +38,7 @@ targets:
         NSMicrophoneUsageDescription: Сайт, который вы открыли, просит микрофон, например для голосового сообщения.
         NSPhotoLibraryAddUsageDescription: Чтобы сохранить выбранную вами картинку в Фото.
         NSLocationWhenInUseUsageDescription: Сайт, который вы открыли, просит ваше местоположение.
-        NSLocalNetworkUsageDescription: Нужно, только если ваш сетевой узел стоит в домашней сети.
+        NSLocalNetworkUsageDescription: Нужно, только если ваш сервер стоит в домашней сети.
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.usmanovlazizkhoja-hash.freedomhub
