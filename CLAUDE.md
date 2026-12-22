@@ -7,4 +7,9 @@
 - With a node switched on, nothing may load directly, whatever fails. `testDeadNodeNeverFallsBackToDirect` guards it.
 - Never read, export or log cookies and page contents. Do not change the user agent to look like another browser.
 - A service's `status` in `catalog.json` becomes `works` only after a check on a real iPhone.
-- The app has no third-party libraries. Service logos are not used.
+- The iPhone app has no third-party libraries; Android uses only AndroidX.
+- Service icons are fetched from the sites on the phone, like a browser does. Never bundle a logo.
+- Both apps keep the same features and texts. `catalog.json` in `ios` and `android` must be identical.
+- In the interface the node is called "сервер" ("Мой сервер").
+- `server/install.sh` runs as root on other people's servers: no secrets in it, only the key's hash. Never build a real node with `-tags hubtest`.
+- Every Android release needs the same signing key and a higher `versionCode`. The key is never committed.

@@ -10,10 +10,13 @@ const fs = require("fs"), assert = require("assert");
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", e => errors.push(String(e)));
-  page.on("request", r => { if (!r.url().startsWith("file:")) errors.push("request " + r.url()) });
+  page.on("request", r => { if (!/^(file|blob):/.test(r.url())) errors.push("request " + r.url()) });
   await page.goto("file://" + page_);
   await page.click("#copy");
   const script = await page.evaluate(() => navigator.clipboard.readText());
+  const [file] = await Promise.all([page.waitForEvent("download"), page.click("#save")]);
+  assert.equal(file.suggestedFilename(), "freedom-hub-server.sh");
+  assert.equal(fs.readFileSync(await file.path(), "utf8"), script);
   for (const bad of ["192.168.1.5", "10.0.0.1", "300.1.1.1", "5.75.200"]) {
     await page.fill("#ip", bad);
     assert(await page.isHidden("#ready"), bad);

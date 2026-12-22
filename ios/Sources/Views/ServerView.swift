@@ -73,36 +73,36 @@ struct ConnectView: View {
     let code: ServerCode
     @Environment(Connection.self) private var connection
     @Environment(\.dismiss) private var dismiss
-    @State private var state = State.asking
+    @State private var step = Step.asking
 
-    private enum State { case asking, checking, failed, connected }
+    private enum Step { case asking, checking, failed, connected }
 
     var body: some View {
         VStack(spacing: 16) {
-            Image(systemName: state == .connected ? "checkmark.shield.fill" : "shield.fill")
+            Image(systemName: step == .connected ? "checkmark.shield.fill" : "shield.fill")
                 .font(.system(size: 48))
-                .foregroundStyle(state == .connected ? Color(.good) : Color.accentColor)
+                .foregroundStyle(step == .connected ? Color(.good) : Color.accentColor)
                 .accessibilityHidden(true)
             Text(title).font(.title2.bold())
             Text(text).foregroundStyle(Color(.quiet))
             Spacer(minLength: 0)
-            if state == .connected {
+            if step == .connected {
                 Button { exit(0) } label: { Text("Закрыть Freedom Hub").frame(maxWidth: .infinity) }
                     .buttonStyle(.borderedProminent)
                 Button("Позже") { dismiss() }
             } else {
                 Button {
-                    state = .checking
-                    Task { state = await connection.connect(code) ? .connected : .failed }
+                    step = .checking
+                    Task { step = await connection.connect(code) ? .connected : .failed }
                 } label: {
                     HStack(spacing: 8) {
-                        if state == .checking { ProgressView() }
-                        Text(state == .failed ? "Проверить ещё раз" : state == .checking ? "Проверяю" : "Подключить")
+                        if step == .checking { ProgressView() }
+                        Text(step == .failed ? "Проверить ещё раз" : step == .checking ? "Проверяю" : "Подключить")
                     }
                     .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
-                .disabled(state == .checking)
+                .disabled(step == .checking)
                 Button("Отмена") { dismiss() }
             }
         }
@@ -116,7 +116,7 @@ struct ConnectView: View {
     }
 
     private var title: String {
-        switch state {
+        switch step {
         case .asking, .checking: "Подключить сервер?"
         case .failed: "Сервер пока не отвечает"
         case .connected: "Сервер подключён"
@@ -124,7 +124,7 @@ struct ConnectView: View {
     }
 
     private var text: String {
-        switch state {
+        switch step {
         case .asking, .checking:
             "Адрес: \(code.address.host)\n\nВсе сайты будут открываться через него. Подключайте только свой сервер: его владелец видит, какие сайты вы открываете."
         case .failed:

@@ -34,11 +34,11 @@
   <p class="quiet">Через свой сервер в другой стране приложение открывает сайты, закрытые в вашей сети. Эта страница работает прямо на вашем компьютере и никуда ничего не отправляет.</p>
 
   <section>
-    <h2>1. Скопируйте текст для сервера</h2>
-    <p>Когда создаёте сервер, выберите систему Ubuntu 24.04 и вставьте этот текст в поле «Cloud config» (у Oracle оно называется «Cloud-init script»). Сервер всё установит сам.</p>
-    <button id="copy">Скопировать текст</button>
+    <h2>1. Дайте серверу программу</h2>
+    <p>Когда создаёте сервер, выберите систему Ubuntu 24.04. У Oracle в поле «Initialization script» перетащите сохранённый файл, у Hetzner вставьте скопированный текст в поле «Cloud config». Сервер всё установит сам.</p>
+    <div class="row"><button id="save">Сохранить файл</button><button id="copy">Скопировать текст</button></div>
     <p class="note" id="copied" role="status"></p>
-    <p class="quiet">Секретного ключа в этом тексте нет, поэтому хостинг его не узнает.</p>
+    <p class="quiet">Секретного ключа в файле и тексте нет, поэтому хостинг его не узнает.</p>
   </section>
 
   <section>
@@ -61,7 +61,7 @@
   <section>
     <details>
       <summary>Ключ узнал кто-то другой</summary>
-      <p style="margin-top:12px">Создайте новый ключ, удалите старый сервер у хостинга и создайте его заново с новым текстом из шага 1.</p>
+      <p style="margin-top:12px">Создайте новый ключ, удалите старый сервер у хостинга и создайте его заново с новым файлом из шага 1.</p>
       <button class="plain" id="renew">Создать новый ключ</button>
       <p class="note" id="renewed" role="status"></p>
     </details>
@@ -149,6 +149,14 @@ function show() {
 $("copy").onclick = () => copy(serverText())
   ? say("copied", "Скопировано. Теперь вставьте текст в поле у хостинга.", true)
   : say("copied", "Браузер не дал скопировать. Откройте эту страницу в Chrome или Edge.", false);
+$("save").onclick = () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([serverText()], { type: "text/x-shellscript" }));
+  a.download = "freedom-hub-server.sh";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  say("copied", "Файл freedom-hub-server.sh сохранён в «Загрузки».", true);
+};
 $("code").onclick = () => copy(link($("ip").value.trim()))
   ? say("codeCopied", "Скопировано", true) : say("codeCopied", "Браузер не дал скопировать", false);
 $("renew").onclick = () => {

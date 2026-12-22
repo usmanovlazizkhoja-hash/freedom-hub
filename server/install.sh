@@ -1,5 +1,5 @@
 #!/bin/bash
-# Freedom Hub: your own server. Paste this whole text into the "Cloud config" / "cloud-init" / "User data"
+# Freedom Hub: your own server. Give this whole text to the "Cloud config" / "Initialization script" / "User data"
 # field when creating a server with Ubuntu 24.04. It holds no secret key, only its fingerprint.
 # The log is in /var/log/freedomhub-install.log. Running it again updates the server.
 set -euo pipefail
