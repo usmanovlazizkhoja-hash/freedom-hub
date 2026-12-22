@@ -138,7 +138,8 @@ struct HomeView: View {
                         Text(service.name).font(.headline).foregroundStyle(Color(.ink))
                         Text(service.summary).font(.subheadline).foregroundStyle(Color(.quiet))
                         Text(service.status.title).font(.caption)
-                            .foregroundStyle(service.status == .works ? Color(.good) : Color(.caution))
+                            .foregroundStyle(service.status == .limited ? Color(.caution)
+                                : service.status == .works ? Color(.good) : Color(.quiet))
                     }
                     Spacer(minLength: 0)
                 }

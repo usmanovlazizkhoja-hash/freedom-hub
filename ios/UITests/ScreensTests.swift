@@ -17,6 +17,12 @@ final class ScreensTests: XCTestCase {
         add(attachment)
     }
 
+    override func tearDown() {
+        guard let run = testRun, !run.hasSucceeded else { return }
+        picture("failure")
+        print(app.debugDescription)
+    }
+
     func testMainPath() {
         app.launch()
         XCTAssertTrue(app.buttons["open-instagram"].waitForExistence(timeout: 20))

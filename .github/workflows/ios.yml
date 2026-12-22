@@ -4,6 +4,9 @@ on:
   push:
     paths: [ios/**, node/**, .github/workflows/ios.yml]
   workflow_dispatch:
+    inputs:
+      only:
+        description: Run only this test, for example FreedomHubUITests/ScreensTests
 
 permissions:
   contents: write
@@ -28,7 +31,7 @@ jobs:
       - name: Start simulator
         run: |
           DEVICE=$(xcrun simctl list devices available -j \
-            | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))] | last | .udid')
+            | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | test("^iPhone [0-9]+ Pro$"))] | last | .udid')
           echo "DEVICE=$DEVICE" >> "$GITHUB_ENV"
           xcrun simctl boot "$DEVICE"
           xcrun simctl bootstatus "$DEVICE"
@@ -53,12 +56,14 @@ jobs:
             echo "TEST_RUNNER_HUB_SCREENS=$RUNNER_TEMP/hub/screens"
           } >> "$GITHUB_ENV"
       - name: Test
+        env:
+          ONLY: ${{ inputs.only }}
         run: |
           set -o pipefail
           xcodebuild -project FreedomHub.xcodeproj -scheme FreedomHub -destination "id=$DEVICE" \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO test 2>&1 | grep -vE '^\s+(cd|/Applications|export|builtin-)' 
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO ${ONLY:+-only-testing:"$ONLY"} test 2>&1 | grep -vE '^\s+(cd|/Applications|export|builtin-)' 
       - name: Node logs
-        if: always()
+        if: always() && !inputs.only
         run: |
           cd "$RUNNER_TEMP/hub"
           echo "== plain"; cat plain.log; echo "== encrypted"; cat tls.log
