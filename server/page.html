@@ -58,6 +58,13 @@
     <p class="note"><strong>Картинка и код и есть ваш ключ.</strong> Кто их получит, сможет пользоваться сервером от вашего имени. Никому их не отправляйте.</p>
   </section>
 
+  <section id="far" hidden>
+    <h2>4. Проверьте связь из другой страны</h2>
+    <p>Отправьте эту ссылку знакомому в той стране. Он откроет её в обычном браузере, и через минуту страница напишет, работает ли связь с вашим сервером. Приложение для этого не нужно, другие сайты не открываются, и ключа в ссылке нет.</p>
+    <div class="row"><button id="probe">Скопировать ссылку</button><span id="probeCopied" role="status"></span></div>
+    <p class="note">Если страница совсем не открылась, связи с сервером оттуда нет. Попросите проверить два раза: через домашний Wi-Fi и через мобильный интернет.</p>
+  </section>
+
   <section>
     <details>
       <summary>Ключ узнал кто-то другой</summary>
@@ -128,6 +135,7 @@ function copy(text) {
 function say(id, text, good) { $(id).textContent = text; $(id).className = $(id).className.replace(/ ?(good|bad)\b/g, "") + (good ? " good" : " bad") }
 
 const serverText = () => SCRIPT.replace("@USERS@", "me:" + sha256(key));
+const probe = ip => `https://${ip}/${sha256("probe:" + sha256(key)).slice(0, 24)}`;
 const link = ip => `freedomhub://server?host=${ip}&port=443&user=me&key=${key}`;
 
 function isAddress(text) {
@@ -137,7 +145,7 @@ function isAddress(text) {
 }
 function show() {
   const ip = $("ip").value.trim(), good = isAddress(ip);
-  $("ready").hidden = !good;
+  $("ready").hidden = $("far").hidden = !good;
   say("wrong", ip.split(".").length < 4 || good ? "" : "Это не похоже на адрес сервера в интернете. Нужны четыре числа через точку.", false);
   if (!good) return;
   store.set("ip", ip);
@@ -159,6 +167,8 @@ $("save").onclick = () => {
 };
 $("code").onclick = () => copy(link($("ip").value.trim()))
   ? say("codeCopied", "Скопировано", true) : say("codeCopied", "Браузер не дал скопировать", false);
+$("probe").onclick = () => copy(probe($("ip").value.trim()))
+  ? say("probeCopied", "Скопировано", true) : say("probeCopied", "Браузер не дал скопировать", false);
 $("renew").onclick = () => {
   key = newKey();
   store.set("key", key);

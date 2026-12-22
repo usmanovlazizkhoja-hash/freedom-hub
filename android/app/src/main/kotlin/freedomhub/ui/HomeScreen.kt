@@ -208,6 +208,9 @@ private fun ServiceRow(browser: Browser, service: Service, clear: (Service) -> U
                 Text(service.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface)
                 Text(service.summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                service.note?.let {
+                    Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 Text(service.status.title, style = MaterialTheme.typography.labelMedium, color = when (service.status) {
                     Service.Status.Works -> LocalSigns.current.good
                     Service.Status.Limited -> LocalSigns.current.caution

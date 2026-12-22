@@ -27,6 +27,8 @@ struct Service: Codable, Identifiable, Hashable {
     /// Ask the site for its computer version.
     var desktop: Bool
     var status: Status
+    /// Where the service is closed, or where it does not serve people itself.
+    var note: String?
 
     static let ownCategory = "Мои сайты"
 

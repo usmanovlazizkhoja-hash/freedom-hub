@@ -185,3 +185,33 @@ func TestBadUsersFile(t *testing.T) {
 		}
 	}
 }
+
+func TestProbePageOpensOnlyByItsSecretPath(t *testing.T) {
+	var users Users
+	_, s, key := start(t, func(c *Config) { users = c.Users })
+	get := func(path string) (int, int) {
+		resp, err := http.Get(s.URL + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		body, err := io.ReadAll(resp.Body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return resp.StatusCode, len(body)
+	}
+	path := probePath(users["anna"])
+	// The networks in question freeze at about 16 KB: the page itself must be well below.
+	if code, size := get(path); code != 200 || size > 6000 {
+		t.Fatal("page", code, size)
+	}
+	if code, size := get(path + "/data"); code != 200 || size != probeSize {
+		t.Fatal("data", code, size)
+	}
+	for _, wrong := range []string{"/", "/data", "/" + key, path + "0", path + "/other"} {
+		if code, _ := get(wrong); code != 404 {
+			t.Fatal(wrong, code)
+		}
+	}
+}

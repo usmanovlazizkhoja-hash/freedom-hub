@@ -137,6 +137,7 @@ struct HomeView: View {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(service.name).font(.headline).foregroundStyle(Color(.ink))
                         Text(service.summary).font(.subheadline).foregroundStyle(Color(.quiet))
+                        if let note = service.note { Text(note).font(.caption).foregroundStyle(Color(.quiet)) }
                         Text(service.status.title).font(.caption)
                             .foregroundStyle(service.status == .limited ? Color(.caution)
                                 : service.status == .works ? Color(.good) : Color(.quiet))

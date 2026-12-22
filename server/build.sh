@@ -10,7 +10,7 @@ import base64, gzip, io, json, pathlib, sys, tarfile
 GO = "1.27.5"
 SUMS = {"AMD64": "174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91",
         "ARM64": "6646f0fca41f88090aef3ebbfc2b93a80b33c329f16f8a140302809eea0ebbdb"}
-FILES = ["auth.go", "cert.go", "hooks_off.go", "main.go", "node.go", "go.mod", "go.sum"]
+FILES = ["auth.go", "cert.go", "hooks_off.go", "main.go", "node.go", "probe.go", "probe.html", "go.mod", "go.sum"]
 
 tar = io.BytesIO()
 with tarfile.open(fileobj=tar, mode="w") as t:

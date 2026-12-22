@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Проверка связи</title>
+<style>
+  body { margin: 0; padding: 48px 24px; background: #0d1526; color: #eef3fb; font: 18px/1.5 system-ui, sans-serif }
+  main { max-width: 480px; margin: 0 auto }
+  h1 { font-size: 28px; line-height: 1.2 }
+  #details { color: #a3b1c9 }
+</style>
+<main>
+  <h1 id="result" role="status">Проверяю связь</h1>
+  <p id="details">Это займёт до минуты. Не закрывайте страницу.</p>
+</main>
+<script>
+"use strict";
+const SIZE = 1048576, TRIES = 3, PATIENCE = 15000;
+async function attempt(n) {
+  const stop = new AbortController(), begun = performance.now();
+  let got = 0, timer;
+  const wait = () => { clearTimeout(timer); timer = setTimeout(() => stop.abort(), PATIENCE) };
+  try {
+    wait();
+    const reader = (await fetch(location.pathname + "/data?" + n + "-" + Date.now(), { signal: stop.signal, cache: "no-store" })).body.getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      got += value.length;
+      wait();
+    }
+  } catch {}
+  clearTimeout(timer);
+  return { got, seconds: (performance.now() - begun) / 1000 };
+}
+(async () => {
+  const tries = [];
+  for (let n = 0; n < TRIES; n++) tries.push(await attempt(n));
+  const whole = tries.filter(t => t.got === SIZE);
+  document.getElementById("result").textContent = whole.length === TRIES ? "Связь работает"
+    : whole.length ? "Связь работает с перебоями" : "Связь обрывается";
+  document.getElementById("details").textContent = tries.map((t, i) => `Попытка ${i + 1}: `
+    + (t.got === SIZE ? `${(t.got * 8 / 1e6 / t.seconds).toFixed(1)} Мбит/с` : `пришло ${Math.round(t.got / 1024)} КБ из ${SIZE / 1024}`)).join(". ")
+    + ". Сделайте снимок этого экрана и отправьте тому, кто прислал ссылку.";
+})();
+</script>
+</html>

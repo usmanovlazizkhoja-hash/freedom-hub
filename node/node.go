@@ -30,6 +30,7 @@ type Node struct {
 	cfg      Config
 	dialer   net.Dialer
 	failures *failures
+	probes   map[string]bool
 
 	mu     sync.Mutex
 	active map[string]int
@@ -39,7 +40,10 @@ type Node struct {
 }
 
 func NewNode(cfg Config) *Node {
-	n := &Node{cfg: cfg, failures: newFailures(20, 10*time.Minute), active: map[string]int{}}
+	n := &Node{cfg: cfg, failures: newFailures(20, 10*time.Minute), active: map[string]int{}, probes: map[string]bool{}}
+	for _, sum := range cfg.Users {
+		n.probes[probePath(sum)] = true
+	}
 	n.dialer.Timeout = 10 * time.Second
 	// The check runs on the address that is really dialled, after DNS, so a
 	// public name that points to a private address is refused as well.
@@ -87,6 +91,9 @@ func (n *Node) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodConnect {
 		if r.Method == http.MethodGet && r.URL.Host == "" && r.URL.Path == "/healthz" {
 			io.WriteString(w, "ok\n")
+			return
+		}
+		if n.probe(w, r) {
 			return
 		}
 		http.Error(w, "not found", http.StatusNotFound)
