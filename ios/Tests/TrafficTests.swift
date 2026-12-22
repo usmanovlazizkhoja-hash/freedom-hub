@@ -212,13 +212,23 @@ final class TrafficTests: XCTestCase {
         window.isHidden = false
         defer { window.isHidden = true }
         tab.toggleDesktop()
+        defer { print("wide page: zoom", view.scrollView.zoomScale, view.scrollView.minimumZoomScale, view.scrollView.contentSize) }
         try await waitUntil("the whole width") {
-            let width = try? await script("return String(innerWidth >= 700 && document.documentElement.scrollWidth <= innerWidth + 1)", tab)
+            // "full" is 100vw wide, as the pages of WhatsApp are.
+            let width = try? await script("""
+                const root = document.documentElement
+                if (!document.getElementById("full")) {
+                    const full = document.createElement("div")
+                    full.id = "full"
+                    full.style.width = "100vw"
+                    document.body.append(full)
+                }
+                return String(root.clientWidth >= 700 && root.scrollWidth <= root.clientWidth + 1
+                    && document.getElementById("full").getBoundingClientRect().width >= 699)
+                """, tab)
             // The page knows its new width a moment before the screen does.
             return width == "true" && view.scrollView.contentSize.width <= window.bounds.width + 1
         }
-        let size = try await script("return innerWidth + ' ' + document.documentElement.scrollWidth", tab)
-        print("wide page:", size, "zoom", view.pageZoom, view.scrollView.contentSize)
         browser.closeAll()
     }
 

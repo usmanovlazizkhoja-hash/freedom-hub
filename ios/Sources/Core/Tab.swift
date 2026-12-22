@@ -136,7 +136,6 @@ final class Tab: NSObject, Identifiable {
                 source: Route.callsOff, injectionTime: .atDocumentStart, forMainFrameOnly: false))
         }
         scripts.removeScriptMessageHandler(forName: "fit", contentWorld: Self.ownWorld)
-        view.pageZoom = 1
         if isDesktop {
             scripts.add(WidthReceiver { [weak self] in self?.fit($0) }, contentWorld: Self.ownWorld, name: "fit")
             scripts.addUserScript(WKUserScript(
@@ -154,13 +153,13 @@ final class Tab: NSObject, Identifiable {
             let soon = 0, reports = 0
             const check = () => {
                 soon = 0
-                if (!document.body || !innerWidth || reports > 3) return
+                if (!document.body || reports > 3) return
                 let wide = Math.max(document.documentElement.scrollWidth, document.body.scrollWidth), level = [document.body]
                 for (let depth = 0; depth < 8 && level.length && level.length < 200; depth++) {
                     for (const block of level) wide = Math.max(wide, block.getBoundingClientRect().width)
                     level = level.flatMap(block => [...block.children])
                 }
-                if (wide > innerWidth + 1) {
+                if (wide > document.documentElement.clientWidth + 1) {
                     reports++
                     webkit.messageHandlers.fit.postMessage(Math.ceil(wide))
                 }
@@ -172,10 +171,32 @@ final class Tab: NSObject, Identifiable {
         })()
         """
 
-    /// Makes the page smaller until its whole width is on the screen.
+    /// Lays the page out in its own width and moves away from it until the whole width is on the screen.
+    /// `pageZoom` does not fit here: with it `100vw` stays the width of the phone, and WhatsApp is cut.
     private func fit(_ width: Double) {
-        guard isDesktop, let webView, webView.bounds.width > 0, width.isFinite, width > 0 else { return }
-        webView.pageZoom = min(webView.pageZoom, max(0.3, webView.bounds.width / width))
+        guard isDesktop, let webView, webView.bounds.width > 0, width.isFinite, width > webView.bounds.width else { return }
+        let width = min(width, 1280)
+        let scale = webView.bounds.width / width
+        Task { [weak webView] in
+            _ = try? await webView?.callAsyncJavaScript("""
+                let metas = [...document.querySelectorAll("meta[name=viewport]")]
+                if (!metas.length) {
+                    metas = [document.createElement("meta")]
+                    metas[0].name = "viewport"
+                    document.head.append(metas[0])
+                }
+                for (const meta of metas) meta.content = `width=${width}, initial-scale=${scale}, minimum-scale=${scale}`
+                """, arguments: ["width": width, "scale": scale], in: nil, contentWorld: Self.ownWorld)
+            // A page that is already open keeps its old scale, so the scale is set by hand once it is allowed.
+            for _ in 0..<20 {
+                guard let view = webView?.scrollView else { return }
+                if view.minimumZoomScale <= scale + 0.01 {
+                    if view.zoomScale > scale + 0.01 { view.setZoomScale(scale, animated: false) }
+                    return
+                }
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+        }
     }
 
     func toggleDesktop() {
