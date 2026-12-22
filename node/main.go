@@ -2,6 +2,8 @@
 //
 //	node newkey NAME                 print a new key and the line for the users file
 //	node -users users.txt [flags]    run the node
+//
+// Without -cert and -key the node gets a certificate for its own IP address by itself.
 package main
 
 import (
@@ -31,13 +33,16 @@ func main() {
 	usersPath := flag.String("users", "users.txt", "file with name:sha256 lines")
 	cert := flag.String("cert", "", "TLS certificate file")
 	key := flag.String("key", "", "TLS key file")
+	state := flag.String("state", "", "folder where the node keeps a certificate it gets by itself")
+	ip := flag.String("ip", "", "public IPv4 address of this server; found automatically when empty")
+	directory := flag.String("acme", "https://acme-v02.api.letsencrypt.org/directory", "ACME directory that issues the certificate")
 	insecure := flag.Bool("insecure", false, "run without TLS; tests only, keys and site names travel in the open")
 	max := flag.Int("max-per-user", 200, "simultaneous connections for one user")
 	idle := flag.Duration("idle", 10*time.Minute, "close a connection after this long without traffic")
 	flag.Parse()
 
-	if !*insecure && (*cert == "" || *key == "") {
-		log.Fatal("-cert and -key are required (or -insecure for a local test)")
+	if !*insecure && *state == "" && (*cert == "" || *key == "") {
+		log.Fatal("-state or -cert and -key are required (or -insecure for a local test)")
 	}
 	f, err := os.Open(*usersPath)
 	if err != nil {
@@ -64,6 +69,14 @@ func main() {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	if *state != "" {
+		certs := &Certs{Directory: *directory, State: *state, Address: publicAddress}
+		if *ip != "" {
+			certs.Address = func(context.Context) (string, error) { return *ip, nil }
+		}
+		srv.TLSConfig = certs.TLSConfig()
+		go certs.Keep(ctx)
+	}
 	go func() {
 		for range time.Tick(time.Minute) {
 			log.Printf("active=%d opened=%d bytes=%d", node.activeTunnels(), node.Tunnels.Load(), node.Bytes.Load())

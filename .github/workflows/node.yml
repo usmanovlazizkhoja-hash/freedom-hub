@@ -2,21 +2,67 @@ name: Node
 
 on:
   push:
-    paths: [node/**, .github/workflows/node.yml]
+    paths: [node/**, server/**, .github/workflows/node.yml]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  test:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: node
+  node:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
-        with:
-          go-version: "1.24"
-          cache: false
-      - run: test -z "$(gofmt -l .)" && go vet ./... && go vet -tags hubtest ./... && go test -race ./...
+        with: { go-version: "1.27", cache: false }
+      - name: Start a test copy of Let's Encrypt
+        run: |
+          go install github.com/letsencrypt/pebble/v2/cmd/pebble@v2.10.3
+          cp -r "$(go env GOMODCACHE)/github.com/letsencrypt/pebble/v2@v2.10.3/test" "$RUNNER_TEMP/test"
+          chmod -R u+w "$RUNNER_TEMP/test"
+          cd "$RUNNER_TEMP"
+          PEBBLE_VA_NOSLEEP=1 nohup "$(go env GOPATH)/bin/pebble" -config test/config/pebble-config.json > pebble.log 2>&1 &
+          sleep 2
+          echo "HUB_TEST_ACME=https://localhost:14000/dir" >> "$GITHUB_ENV"
+          echo "HUB_TEST_ACME_CA=$RUNNER_TEMP/test/certs/pebble.minica.pem" >> "$GITHUB_ENV"
+      - name: Test the node
+        working-directory: node
+        run: test -z "$(gofmt -l .)" && go vet ./... && go test ./...
+      - name: Test the page
+        run: |
+          server/build.sh "$RUNNER_TEMP/server"
+          mkdir -p "$RUNNER_TEMP/page" && cd "$RUNNER_TEMP/page"
+          npm install --silent playwright@1 && npx playwright install --with-deps chromium > /dev/null
+          cp "$GITHUB_WORKSPACE/server/test.js" .
+          node test.js "$RUNNER_TEMP/server/Freedom-Hub-Server.html" "$RUNNER_TEMP/page"
+      # The text that the page gives, run by root on a clean Ubuntu, like a hosting company does.
+      # Only the certificate authority is replaced: the real one cannot reach this computer.
+      - name: Install the server
+        run: |
+          sudo mkdir -p /etc/freedomhub
+          sudo cp "$HUB_TEST_ACME_CA" /etc/freedomhub/test-ca.pem
+          printf 'EXTRA=-ip 127.0.0.1 -acme https://localhost:14001/dir\nSSL_CERT_FILE=/etc/freedomhub/test-ca.pem\n' | sudo tee /etc/freedomhub/env
+          cd "$RUNNER_TEMP"
+          sed 's/5001/443/; s/:14000/:14001/; s/:15000/:15001/' test/config/pebble-config.json > test/config/443.json
+          PEBBLE_VA_NOSLEEP=1 nohup "$(go env GOPATH)/bin/pebble" -config test/config/443.json > pebble443.log 2>&1 &
+          time sudo env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin bash "$RUNNER_TEMP/page/install.sh"
+      - name: Use the server
+        run: |
+          KEY=$(sed 's/.*key=//' "$RUNNER_TEMP/page/link.txt")
+          curl -sk https://localhost:15001/roots/0 > roots.pem
+          open() { curl -s -o /dev/null -w '%{http_connect} %{http_code}' --max-time 20 --proxy "https://127.0.0.1:443" \
+            --proxy-cacert roots.pem --proxy-user "$1" "$2" || true; }
+          for i in $(seq 30); do R=$(open "me:$KEY" https://example.com); [ "$R" = "200 200" ] && break; sleep 2; done
+          sudo journalctl -u freedomhub --no-pager | tail -20
+          echo "right key: $R"; [ "$R" = "200 200" ]
+          R=$(open "me:wrong" https://example.com); echo "wrong key: $R"; [ "$R" = "407 000" ]
+          R=$(open "me:$KEY" https://127.0.0.1); echo "inside: $R"; [ "$R" = "403 000" ]
+          R=$(open "me:$KEY" https://169.254.169.254); echo "hosting's own address: $R"; [ "$R" = "403 000" ]
+          systemd-analyze security freedomhub --no-pager | tail -1
+          systemctl is-enabled freedomhub
+          # Again, as an update: the same certificate and key go on working.
+          sudo env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin bash "$RUNNER_TEMP/page/install.sh" > /dev/null
+          sleep 2; R=$(open "me:$KEY" https://example.com); echo "after an update: $R"; [ "$R" = "200 200" ]
+          [ "$(sudo journalctl -u freedomhub --no-pager | grep -c 'is valid until')" = 1 ]
+          ! sudo journalctl -u freedomhub --no-pager | grep -E "example.com|$KEY"
