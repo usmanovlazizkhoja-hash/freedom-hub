@@ -34,8 +34,6 @@ func main() {
 	insecure := flag.Bool("insecure", false, "run without TLS; tests only, keys and site names travel in the open")
 	max := flag.Int("max-per-user", 200, "simultaneous connections for one user")
 	idle := flag.Duration("idle", 10*time.Minute, "close a connection after this long without traffic")
-	private := flag.Bool("test-allow-private", false, "tests only: allow local destinations")
-	logDest := flag.Bool("test-log-destinations", false, "tests only: write site names to the log")
 	flag.Parse()
 
 	if !*insecure && (*cert == "" || *key == "") {
@@ -54,8 +52,9 @@ func main() {
 		log.Fatal("the users file is empty, nobody could connect")
 	}
 
-	node := NewNode(Config{Users: users, MaxPerUser: *max, IdleTimeout: *idle,
-		AllowPrivate: *private, LogDestinations: *logDest})
+	cfg := Config{Users: users, MaxPerUser: *max, IdleTimeout: *idle}
+	testHooks(&cfg)
+	node := NewNode(cfg)
 	srv := &http.Server{
 		Addr: *listen, Handler: node, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: time.Minute,
 		MaxHeaderBytes: 16 << 10,

@@ -31,6 +31,11 @@ final class Downloads: NSObject, WKDownloadDelegate {
         items = folders
             .sorted { Self.created($0) > Self.created($1) }
             .compactMap { folder in
+                // The app was closed in the middle of this one.
+                if manager.fileExists(atPath: Self.unfinished(folder).path(percentEncoded: false)) {
+                    try? manager.removeItem(at: folder)
+                    return nil
+                }
                 guard let file = try? manager.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil).first
                 else { return nil }
                 let item = DownloadItem()
@@ -40,6 +45,15 @@ final class Downloads: NSObject, WKDownloadDelegate {
                 item.state = .done
                 return item
             }
+    }
+
+    /// A file stays here until it is complete.
+    private static func unfinished(_ folder: URL) -> URL {
+        folder.appending(path: ".unfinished", directoryHint: .isDirectory)
+    }
+
+    private func own(_ item: DownloadItem) -> URL {
+        folder.appending(path: item.id.uuidString, directoryHint: .isDirectory)
     }
 
     private static func created(_ url: URL) -> Date {
@@ -87,11 +101,14 @@ final class Downloads: NSObject, WKDownloadDelegate {
         item.state = state
         item.observation = nil
         item.download = nil
-        if state == .done { item.fraction = 1 } else { deleteFile(of: item) }
+        guard state == .done else { return deleteFile(of: item) }
+        item.fraction = 1
     }
 
     private func deleteFile(of item: DownloadItem) {
-        if let file = item.file { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+        // A file from an earlier launch lives in a folder with that launch's name.
+        let place = item.file?.deletingLastPathComponent() ?? own(item)
+        try? FileManager.default.removeItem(at: place)
         item.file = nil
     }
 
@@ -101,11 +118,10 @@ final class Downloads: NSObject, WKDownloadDelegate {
                   suggestedFilename: String, completionHandler: @escaping @MainActor (URL?) -> Void) {
         guard let item = item(download) else { return completionHandler(nil) }
         item.name = Self.safeName(suggestedFilename)
-        let own = folder.appending(path: item.id.uuidString, directoryHint: .isDirectory)
+        let place = Self.unfinished(own(item))
         do {
-            try FileManager.default.createDirectory(at: own, withIntermediateDirectories: true)
-            item.file = own.appending(path: item.name)
-            completionHandler(item.file)
+            try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
+            completionHandler(place.appending(path: item.name))
         } catch {
             finish(item, .failed)
             completionHandler(nil)
@@ -113,7 +129,16 @@ final class Downloads: NSObject, WKDownloadDelegate {
     }
 
     func downloadDidFinish(_ download: WKDownload) {
-        if let item = item(download) { finish(item, .done) }
+        guard let item = item(download) else { return }
+        let place = Self.unfinished(own(item)), file = own(item).appending(path: item.name)
+        do {
+            try FileManager.default.moveItem(at: place.appending(path: item.name), to: file)
+            try FileManager.default.removeItem(at: place)
+            item.file = file
+            finish(item, .done)
+        } catch {
+            finish(item, .failed)
+        }
     }
 
     func download(_ download: WKDownload, didFailWithError error: Error, resumeData: Data?) {

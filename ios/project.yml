@@ -36,14 +36,12 @@ targets:
         NSPhotoLibraryAddUsageDescription: Чтобы сохранить выбранную вами картинку в Фото.
         NSLocationWhenInUseUsageDescription: Сайт, который вы открыли, просит ваше местоположение.
         NSLocalNetworkUsageDescription: Нужно, только если ваш сетевой узел стоит в домашней сети.
-        NSAppTransportSecurity:
-          NSAllowsArbitraryLoadsInWebContent: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.usmanovlazizkhoja-hash.freedomhub
         PRODUCT_NAME: FreedomHub
-        MARKETING_VERSION: "0.1.0"
-        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "0.2.0"
+        CURRENT_PROJECT_VERSION: "2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
     scheme:

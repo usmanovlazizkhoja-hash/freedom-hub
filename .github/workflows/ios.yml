@@ -35,22 +35,32 @@ jobs:
           echo "DEVICE=$DEVICE" >> "$GITHUB_ENV"
           xcrun simctl boot "$DEVICE"
           xcrun simctl bootstatus "$DEVICE"
-      - name: Start test nodes
+      - name: Start test nodes and test site
         run: |
           mkdir -p "$RUNNER_TEMP/hub/screens" && cd "$RUNNER_TEMP/hub"
-          (cd "$GITHUB_WORKSPACE/node" && go build -o "$RUNNER_TEMP/hub/node" .)
+          (cd "$GITHUB_WORKSPACE/node" && go build -tags hubtest -o "$RUNNER_TEMP/hub/node" .)
+          (cd "$GITHUB_WORKSPACE/ios/TestSite" && go build -o "$RUNNER_TEMP/hub/testsite" .)
           ./node newkey ci > key.txt
           sed -n 's/^Line for the users file: *//p' key.txt > users.txt
           KEY=$(sed -n 's/^Key for the app (shown once): *//p' key.txt)
-          openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj "/CN=localhost" -addext "subjectAltName=DNS:localhost" \
+          D=hub-check.example.com
+          openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj "/CN=localhost" \
+            -addext "subjectAltName=DNS:localhost,DNS:site.$D,DNS:hidden.$D,DNS:hidden6.$D,DNS:control.$D" \
             -addext "extendedKeyUsage=serverAuth" -keyout tls.key -out tls.crt
           xcrun simctl keychain "$DEVICE" add-root-cert tls.crt
-          nohup ./node -insecure -listen 127.0.0.1:18080 -users users.txt -test-log-destinations > plain.log 2>&1 &
-          nohup ./node -cert tls.crt -key tls.key -listen 127.0.0.1:18443 -users users.txt -test-log-destinations > tls.log 2>&1 &
-          sleep 1; cat plain.log tls.log
+          echo "127.0.0.1 site.$D" | sudo tee -a /etc/hosts
+          export HUB_TEST_MAP="site.$D=127.0.0.1,hidden.$D=127.0.0.1,hidden6.$D=::1"
+          nohup ./testsite :9443 tls.crt tls.key > site.log 2>&1 &
+          nohup ./node -insecure -listen 127.0.0.1:18080 -users users.txt > plain.log 2>&1 &
+          nohup ./node -cert tls.crt -key tls.key -listen 127.0.0.1:18443 -users users.txt > tls.log 2>&1 &
+          HUB_TEST_STOP="stop.$D" nohup ./node -insecure -listen 127.0.0.1:18081 -users users.txt > stop.log 2>&1 &
+          sudo nohup tcpdump -i any -nl 'port 53 or port 5353 or port 853' > dns.log 2>&1 &
+          sleep 2; cat *.log
           {
             echo "TEST_RUNNER_HUB_NODE_PORT=18080"
             echo "TEST_RUNNER_HUB_NODE_TLS_PORT=18443"
+            echo "TEST_RUNNER_HUB_NODE_STOP_PORT=18081"
+            echo "TEST_RUNNER_HUB_SITE_PORT=9443"
             echo "TEST_RUNNER_HUB_NODE_USER=ci"
             echo "TEST_RUNNER_HUB_NODE_KEY=$KEY"
             echo "TEST_RUNNER_HUB_SCREENS=$RUNNER_TEMP/hub/screens"
@@ -62,12 +72,16 @@ jobs:
           set -o pipefail
           xcodebuild -project FreedomHub.xcodeproj -scheme FreedomHub -destination "id=$DEVICE" \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO ${ONLY:+-only-testing:"$ONLY"} test 2>&1 | grep -vE '^\s+(cd|/Applications|export|builtin-)' 
-      - name: Node logs
+      - name: Traffic record
         if: always() && !inputs.only
         run: |
           cd "$RUNNER_TEMP/hub"
-          echo "== plain"; cat plain.log; echo "== encrypted"; cat tls.log
+          for f in plain tls stop site; do echo "== $f"; cat $f.log; done
+          echo "== dns"; grep hub-check dns.log || true
           grep -q "tunnel example.org:443" plain.log
+          # The phone asked for the control name, so the record works, and never for the hidden ones.
+          grep -q "control.hub-check" dns.log
+          ! grep -q "hidden" dns.log
       - name: Build for iPhone
         run: |
           xcodebuild -project FreedomHub.xcodeproj -scheme FreedomHub -configuration Release \

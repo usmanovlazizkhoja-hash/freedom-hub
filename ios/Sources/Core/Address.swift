@@ -8,7 +8,7 @@ enum Address {
         return site(for: text) ?? search(text)
     }
 
-    /// Only http and https addresses. "example.com" becomes "https://example.com".
+    /// Only websites, always over https: "example.com" and "http://example.com" become "https://example.com".
     static func site(for text: String) -> URL? {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, text.rangeOfCharacter(from: .whitespaces) == nil else { return nil }
@@ -18,7 +18,16 @@ enum Address {
               url.user() == nil, let host = url.host(), host.contains("."),
               !host.hasPrefix("."), !host.hasSuffix("."), !host.contains("..")
         else { return nil }
-        return url
+        return secured(url)
+    }
+
+    /// The https version of an http address. A port written for http is useless for https, except a custom one.
+    static func secured(_ url: URL) -> URL? {
+        guard url.scheme?.lowercased() == "http" else { return url }
+        var parts = URLComponents(url: url, resolvingAgainstBaseURL: true)
+        parts?.scheme = "https"
+        if parts?.port == 80 { parts?.port = nil }
+        return parts?.url
     }
 
     static func search(_ text: String) -> URL? {
@@ -38,12 +47,15 @@ enum Address {
 
 /// What the browser does with a link.
 enum LinkPolicy {
-    enum Decision: Equatable { case open, askToLeave, ignore }
+    enum Decision: Equatable { case open, secure, askToLeave, ignore }
 
     static func decide(_ url: URL, mainFrame: Bool, tapped: Bool) -> Decision {
         switch url.scheme?.lowercased() {
-        case "https", "http", "about":
+        case "https", "about":
             return .open
+        case "http":
+            // Parts of a page over http are stopped by iOS itself.
+            return mainFrame ? .secure : .open
         case "blob", "data":
             // As a whole page these are used to fake a site under an empty address.
             return mainFrame && tapped ? .ignore : .open

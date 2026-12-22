@@ -27,7 +27,9 @@ final class CoreTests: XCTestCase {
 
     func testAddresses() {
         XCTAssertEqual(Address.site(for: " example.com ")?.absoluteString, "https://example.com")
-        XCTAssertEqual(Address.site(for: "http://example.com/a?b=1")?.absoluteString, "http://example.com/a?b=1")
+        XCTAssertEqual(Address.site(for: "http://example.com:80/a?b=1")?.absoluteString, "https://example.com/a?b=1")
+        // A look-alike name with Cyrillic letters must be visible as such.
+        XCTAssertEqual(Address.site(for: "https://\u{0430}pple.com").map(Address.displayHost), "xn--pple-43d.com")
         for bad in ["", "привет мир", "слово", "javascript:alert(1)", "file:///etc/passwd", "a@b.com", "site..com", ".com"] {
             XCTAssertNil(Address.site(for: bad), bad)
         }
@@ -47,6 +49,8 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(LinkPolicy.decide(tel, mainFrame: true, tapped: false), .ignore)
         XCTAssertEqual(LinkPolicy.decide(URL(string: "file:///etc/passwd")!, mainFrame: true, tapped: true), .ignore)
         XCTAssertEqual(LinkPolicy.decide(URL(string: "https://a.com")!, mainFrame: true, tapped: false), .open)
+        XCTAssertEqual(LinkPolicy.decide(URL(string: "http://a.com")!, mainFrame: true, tapped: false), .secure)
+        XCTAssertEqual(LinkPolicy.decide(URL(string: "javascript:alert(1)")!, mainFrame: true, tapped: true), .ignore)
         XCTAssertTrue(LinkPolicy.isGoogleSignIn(URL(string: "https://accounts.google.com/v3/signin")))
     }
 
@@ -138,6 +142,24 @@ final class CoreTests: XCTestCase {
         browser.open(URL(string: "https://example.com")!)
         XCTAssertNil(browser.selected?.webView)
         XCTAssertEqual(browser.selected?.problem, .routeBlocked)
+    }
+
+    func testInsecurePagesAreNotAllowed() {
+        XCTAssertNil(Bundle.main.object(forInfoDictionaryKey: "NSAppTransportSecurity"))
+    }
+
+    func testDownloadCutByClosingTheAppIsNotShownAsDone() throws {
+        let folder = file.deletingLastPathComponent().appending(path: "Downloads")
+        let cut = folder.appending(path: "1/.unfinished"), done = folder.appending(path: "2")
+        for (place, name) in [(cut, "half.pdf"), (done, "whole.pdf")] {
+            try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
+            try Data("x".utf8).write(to: place.appending(path: name))
+        }
+        let downloads = Downloads(folder: folder)
+        XCTAssertEqual(downloads.items.map(\.name), ["whole.pdf"])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appending(path: "1").path()))
+        downloads.remove(downloads.items[0])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: done.path()))
     }
 
     func testDownloadNamesAreSafe() {

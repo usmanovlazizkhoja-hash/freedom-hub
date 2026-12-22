@@ -4,11 +4,9 @@ import (
 	"context"
 	"errors"
 	"io"
-	"log"
 	"net"
 	"net/http"
 	"net/netip"
-	"strings"
 	"sync"
 	"sync/atomic"
 	"syscall"
@@ -17,11 +15,14 @@ import (
 
 // Config holds everything that can be tuned for one node.
 type Config struct {
-	Users           Users
-	MaxPerUser      int           // simultaneous tunnels for one user
-	IdleTimeout     time.Duration // a tunnel without traffic for this long is closed
-	AllowPrivate    bool          // tests only: lets tunnels reach local addresses
-	LogDestinations bool          // tests only: a real node never writes site names
+	Users        Users
+	MaxPerUser   int           // simultaneous tunnels for one user
+	IdleTimeout  time.Duration // a tunnel without traffic for this long is closed
+	AllowPrivate bool          // tests only: lets tunnels reach local addresses
+
+	// Observe is for tests only. It sees each destination and may replace it.
+	// A real node never records site names.
+	Observe func(addr string) string
 }
 
 // Node is an HTTPS CONNECT proxy. It forwards encrypted bytes and never decrypts them.
@@ -152,8 +153,8 @@ func (n *Node) activeTunnels() (total int) {
 }
 
 func (n *Node) tunnel(w http.ResponseWriter, r *http.Request, addr string) {
-	if n.cfg.LogDestinations {
-		log.Printf("tunnel %s", strings.ToLower(addr))
+	if n.cfg.Observe != nil {
+		addr = n.cfg.Observe(addr)
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
 	defer cancel()

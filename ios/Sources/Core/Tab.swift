@@ -7,7 +7,7 @@ import WebKit
 @Observable
 final class Tab: NSObject, Identifiable {
     enum Problem: Equatable {
-        case routeBlocked, offline, nodeUnavailable, notFound, unsafe, crashed, other(String)
+        case routeBlocked, offline, nodeUnavailable, notFound, unsafe, noEncryption, crashed, other(String)
 
         var title: String {
             switch self {
@@ -16,6 +16,7 @@ final class Tab: NSObject, Identifiable {
             case .nodeUnavailable: "Сетевой узел не отвечает"
             case .notFound: "Сайт не найден"
             case .unsafe: "Соединение небезопасно"
+            case .noEncryption: "Сайт работает без защиты"
             case .crashed: "Страница закрылась"
             case .other: "Страница не открылась"
             }
@@ -28,6 +29,7 @@ final class Tab: NSObject, Identifiable {
             case .nodeUnavailable: "Сайты не открываются напрямую, пока узел включён. Попробуйте позже или проверьте настройки узла."
             case .notFound: "Проверьте, правильно ли написан адрес."
             case .unsafe: "Сайт не смог подтвердить, что он настоящий. Лучше не вводить на нём пароли."
+            case .noEncryption: "Он не умеет шифровать связь, и введённое на нём могут увидеть чужие. Freedom Hub такие сайты не открывает."
             case .crashed: "Сайту не хватило памяти. Откройте его заново."
             case .other(let text): text
             }
@@ -52,6 +54,8 @@ final class Tab: NSObject, Identifiable {
     @ObservationIgnored var lastUsed = Date.now
     @ObservationIgnored private var observations: [NSKeyValueObservation] = []
     @ObservationIgnored private weak var browser: Browser?
+    /// The last http address that was replaced with https, to notice a site that keeps sending us back.
+    @ObservationIgnored private var secured: URL?
 
     init(service: Service, url: URL, browser: Browser) {
         self.service = service
@@ -75,6 +79,10 @@ final class Tab: NSObject, Identifiable {
             new.websiteDataStore = store
             new.allowsInlineMediaPlayback = true
             new.preferences.isElementFullscreenEnabled = true
+            if browser.usesNode {
+                new.userContentController.addUserScript(WKUserScript(
+                    source: Route.callsOff, injectionTime: .atDocumentStart, forMainFrameOnly: false))
+            }
             return new
         }()
         let view = WKWebView(frame: .zero, configuration: configuration)
@@ -101,6 +109,7 @@ final class Tab: NSObject, Identifiable {
     func open(_ url: URL) {
         self.url = url
         problem = nil
+        secured = nil
         wake()?.load(URLRequest(url: url))
     }
 
@@ -203,10 +212,27 @@ extension Tab: WKNavigationDelegate {
         guard let target = action.request.url else { return decisionHandler(.cancel, preferences) }
         if action.shouldPerformDownload { return decisionHandler(.download, preferences) }
         let mainFrame = action.targetFrame?.isMainFrame ?? true
-        switch LinkPolicy.decide(target, mainFrame: mainFrame, tapped: action.navigationType == .linkActivated) {
+        let tapped = action.navigationType == .linkActivated
+        switch LinkPolicy.decide(target, mainFrame: mainFrame, tapped: tapped) {
         case .open:
             if mainFrame { problem = nil }
-            decisionHandler(.allow, preferences)
+            // iOS may answer a tap on another site's link by opening that site's own app, past Freedom Hub
+            // and past the node. Loading the link ourselves keeps it here.
+            if tapped, action.targetFrame?.isMainFrame == true, target.host() != webView.url?.host() {
+                decisionHandler(.cancel, preferences)
+                webView.load(action.request)
+            } else {
+                decisionHandler(.allow, preferences)
+            }
+        case .secure:
+            decisionHandler(.cancel, preferences)
+            if (action.request.httpMethod ?? "GET") == "GET", secured != target, let better = Address.secured(target) {
+                secured = target
+                webView.load(URLRequest(url: better))
+            } else {
+                url = target
+                problem = .noEncryption
+            }
         case .askToLeave:
             leaving = target
             decisionHandler(.cancel, preferences)
@@ -232,6 +258,7 @@ extension Tab: WKNavigationDelegate {
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        secured = nil
         guard let url = webView.url else { return }
         browser?.library.record(title: webView.title ?? "", url: url, service: service)
     }
@@ -258,7 +285,7 @@ extension Tab: WKUIDelegate {
         let decision = target.absoluteString.isEmpty
             ? .open : LinkPolicy.decide(target, mainFrame: true, tapped: action.navigationType == .linkActivated)
         switch decision {
-        case .open:
+        case .open, .secure:
             if let popup = browser?.openPopup(from: self, url: target, configuration: configuration) { return popup }
             webView.load(action.request)
         case .askToLeave:

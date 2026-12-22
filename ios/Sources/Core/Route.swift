@@ -49,6 +49,16 @@ enum Route: Equatable {
     }
 }
 
+extension Route {
+    /// Video calls send packets around any proxy and show the real address to the other side,
+    /// so with a node they are switched off. Pages see a browser without calls.
+    static let callsOff = """
+        for (const name of ["RTCPeerConnection", "webkitRTCPeerConnection", "RTCDataChannel"]) {
+            try { Object.defineProperty(window, name, { value: undefined, writable: false, configurable: false }) } catch {}
+        }
+        """
+}
+
 enum Keychain {
     private static let query: [String: Any] = [
         kSecClass as String: kSecClassGenericPassword,

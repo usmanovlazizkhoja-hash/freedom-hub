@@ -23,6 +23,26 @@ final class ScreensTests: XCTestCase {
         print(app.debugDescription)
     }
 
+    func testTabsAndSignInsSurviveRestart() throws {
+        guard let port = ProcessInfo.processInfo.environment["HUB_SITE_PORT"] else { throw XCTSkip("no test site") }
+        app.launch()
+        let search = app.textFields["search"]
+        XCTAssertTrue(search.waitForExistence(timeout: 20))
+        search.tap()
+        search.typeText("site.hub-check.example.com:\(port)/visits\n")
+        XCTAssertTrue(app.webViews.staticTexts["Visit 1 and 1"].waitForExistence(timeout: 30))
+        sleep(3)
+        app.terminate()
+        app.launch()
+        app.tabBars.buttons["Вкладки"].tap()
+        let tab = app.buttons.matching(NSPredicate(format: "label CONTAINS 'site.hub-check'")).firstMatch
+        XCTAssertTrue(tab.waitForExistence(timeout: 10))
+        tab.tap()
+        XCTAssertTrue(app.webViews.staticTexts["Visit 2 and 2"].waitForExistence(timeout: 30))
+        app.buttons["browser-tabs"].tap()
+        app.buttons["Закрыть все"].tap()
+    }
+
     func testMainPath() {
         app.launch()
         XCTAssertTrue(app.buttons["open-instagram"].waitForExistence(timeout: 20))

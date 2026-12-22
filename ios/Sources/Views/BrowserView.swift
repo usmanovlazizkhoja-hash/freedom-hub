@@ -24,7 +24,9 @@ struct BrowserView: View {
             ZStack {
                 Color(.background)
                 if let webView = tab.webView { WebPage(webView: webView) }
-                if let problem = tab.problem { ProblemView(problem: problem) { tab.reload() } }
+                if let problem = tab.problem {
+                    ProblemView(problem: problem, retry: { tab.reload() }, leave: { openURL(tab.url) })
+                }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             bottomBar
@@ -159,6 +161,7 @@ private struct WebPage: UIViewRepresentable {
 private struct ProblemView: View {
     let problem: Tab.Problem
     let retry: () -> Void
+    let leave: () -> Void
 
     var body: some View {
         ContentUnavailableView {
@@ -167,6 +170,7 @@ private struct ProblemView: View {
             Text(problem.advice)
         } actions: {
             Button("Повторить", action: retry).buttonStyle(.borderedProminent)
+            if problem == .noEncryption { Button("Открыть в Safari", action: leave) }
         }
         .background(Color(.background))
         .accessibilityIdentifier("problem")
