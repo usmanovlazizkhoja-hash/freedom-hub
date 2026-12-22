@@ -70,8 +70,11 @@ class TrafficTest {
         return result!!.getOrThrow()
     }
 
+    /** A slow emulator needs more time: `-e patience 10`. */
+    private val patience = InstrumentationRegistry.getArguments().getString("patience")?.toInt() ?: 1
+
     private fun waitUntil(what: String, seconds: Int = 40, done: () -> Boolean) {
-        val end = System.currentTimeMillis() + seconds * 1000
+        val end = System.currentTimeMillis() + seconds * 1000L * patience
         while (System.currentTimeMillis() < end) {
             if (main(done)) return
             Thread.sleep(200)
@@ -90,7 +93,7 @@ class TrafficTest {
 
     private fun visit(url: String, browser: Browser, service: Service = Service.own("test", url)): Tab {
         val tab = main { browser.open(url, service); browser.selected!! }
-        waitUntil("page $url") { tab.problem != null || (!tab.isLoading && tab.title.isNotEmpty() && tab.title != url) }
+        waitUntil("page $url") { tab.problem.let { it != null && it != Tab.Problem.Slow } || (!tab.isLoading && tab.title.isNotEmpty() && tab.title != url) }
         return tab
     }
 
@@ -297,8 +300,9 @@ class TrafficTest {
     }
 
     @Test fun silentSiteIsExplained() {
-        val tab = visit(page(near, "/silent"), browser(Route.Direct))
-        assertEquals(Tab.Problem.Slow, tab.problem)
+        val browser = browser(Route.Direct)
+        val tab = main { browser.open(page(near, "/silent"), Service.own("test", page(near))); browser.selected!! }
+        waitUntil("a message about the silent site") { tab.problem == Tab.Problem.Slow }
         assertFalse(tab.isSecure)
         main { tab.open(page(near)) }
         waitUntil("page") { tab.problem == null && tab.title == "Hub test" && tab.isSecure }
