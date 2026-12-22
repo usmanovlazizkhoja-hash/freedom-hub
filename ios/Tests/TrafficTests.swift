@@ -30,7 +30,7 @@ final class TrafficTests: XCTestCase {
                 downloads: Downloads(folder: folder.appending(path: "Downloads")), route: route)
     }
 
-    private func wait(_ seconds: Double = 40, _ what: String, until done: () async throws -> Bool) async throws {
+    private func waitUntil(_ seconds: Double = 40, _ what: String, until done: () async throws -> Bool) async throws {
         let end = Date.now.addingTimeInterval(seconds)
         while Date.now < end {
             if try await done() { return }
@@ -39,21 +39,21 @@ final class TrafficTests: XCTestCase {
         XCTFail("waited too long: " + what)
     }
 
-    private func open(_ url: URL, in service: Service? = nil, _ browser: Browser) async throws -> Tab {
+    private func visit(_ url: URL, in service: Service? = nil, _ browser: Browser) async throws -> Tab {
         let before = Set(browser.tabs.map(\.id))
         browser.open(url, in: service ?? .own(name: "test", url: url))
         let tab = try XCTUnwrap(browser.tabs.first { !before.contains($0.id) })
-        try await wait("page") { tab.problem != nil || (!tab.isLoading && !tab.title.isEmpty) }
+        try await waitUntil("page") { tab.problem != nil || (!tab.isLoading && !tab.title.isEmpty) }
         return tab
     }
 
-    private func run(_ script: String, _ tab: Tab) async throws -> String {
+    private func script(_ code: String, _ tab: Tab) async throws -> String {
         let view = try XCTUnwrap(tab.webView)
-        return try await view.callAsyncJavaScript(script, contentWorld: .page) as? String ?? "nothing"
+        return try await view.callAsyncJavaScript(code, contentWorld: .page) as? String ?? "nothing"
     }
 
     private func udp(_ tab: Tab) async throws -> [String: Int] {
-        let text = try await run("return await (await fetch('/udp', {cache: 'no-store'})).text()", tab)
+        let text = try await script("return await (await fetch('/udp', {cache: 'no-store'})).text()", tab)
         return try JSONDecoder().decode([String: Int].self, from: Data(text.utf8))
     }
 
@@ -62,7 +62,7 @@ final class TrafficTests: XCTestCase {
     func testNodeLooksUpNamesAndReachesIPv6() async throws {
         let browser = browser(node)
         for name in ["hidden", "hidden6"] {
-            let tab = try await open(page(name), browser)
+            let tab = try await visit(page(name), browser)
             XCTAssertNil(tab.problem, name)
             XCTAssertEqual(tab.title, "Hub test", name)
         }
@@ -72,18 +72,18 @@ final class TrafficTests: XCTestCase {
     /// The control for the DNS record: without a node the phone does ask for the name.
     func testPhoneLooksUpNamesWithoutNode() async throws {
         let browser = browser(.direct)
-        let tab = try await open(page("control"), browser)
+        let tab = try await visit(page("control"), browser)
         XCTAssertEqual(tab.problem, .notFound)
         browser.closeAll()
     }
 
     func testRequestsSocketsAndStreamsUseNode() async throws {
         let browser = browser(node)
-        let tab = try await open(page("hidden"), browser)
+        let tab = try await visit(page("hidden"), browser)
         let before = try await udp(tab)
-        let proto = try await run("return await (await fetch('/proto', {cache: 'no-store'})).text()", tab)
+        let proto = try await script("return await (await fetch('/proto', {cache: 'no-store'})).text()", tab)
         XCTAssertEqual(proto, "HTTP/2.0")
-        let echo = try await run("""
+        let echo = try await script("""
             return await new Promise((done) => {
                 const socket = new WebSocket('wss://' + location.host + '/ws')
                 socket.onopen = () => socket.send('ping')
@@ -92,9 +92,9 @@ final class TrafficTests: XCTestCase {
             })
             """, tab)
         XCTAssertEqual(echo, "ping")
-        let size = try await run("return String((await (await fetch('/big')).arrayBuffer()).byteLength)", tab)
+        let size = try await script("return String((await (await fetch('/big')).arrayBuffer()).byteLength)", tab)
         XCTAssertEqual(size, String(20 << 20))
-        let part = try await run("""
+        let part = try await script("""
             const answer = await fetch('/big', {headers: {Range: 'bytes=16-31'}, cache: 'no-store'})
             return answer.status + ' ' + await answer.text()
             """, tab)
@@ -115,8 +115,8 @@ final class TrafficTests: XCTestCase {
             return typeof RTCPeerConnection + ' ' + typeof frame.contentWindow.RTCPeerConnection
             """
         let direct = browser(.direct), hidden = browser(node)
-        let open1 = try await open(page("site"), direct), open2 = try await open(page("hidden"), hidden)
-        let allowed = try await run(ask, open1), blocked = try await run(ask, open2)
+        let open1 = try await visit(page("site"), direct), open2 = try await visit(page("hidden"), hidden)
+        let allowed = try await script(ask, open1), blocked = try await script(ask, open2)
         XCTAssertEqual(allowed, "function function")
         XCTAssertEqual(blocked, "undefined undefined")
 
@@ -125,7 +125,7 @@ final class TrafficTests: XCTestCase {
         configuration.websiteDataStore = try XCTUnwrap(hidden.stores.store(open2.service))
         let bare = WKWebView(frame: .zero, configuration: configuration)
         bare.load(URLRequest(url: page("hidden")))
-        try await wait("bare page") { !bare.isLoading && bare.title == "Hub test" }
+        try await waitUntil("bare page") { !bare.isLoading && bare.title == "Hub test" }
         let before = try await udp(open2)
         _ = try await bare.callAsyncJavaScript("""
             const call = new RTCPeerConnection({iceServers: [{urls: 'stun:127.0.0.1:3478'}]})
@@ -142,13 +142,13 @@ final class TrafficTests: XCTestCase {
 
     func testNodeLostInTheMiddle() async throws {
         let browser = browser(node("HUB_NODE_STOP_PORT", encrypted: false))
-        let tab = try await open(page("site"), browser)
+        let tab = try await visit(page("site"), browser)
         XCTAssertEqual(tab.title, "Hub test")
-        _ = try await open(page("stop"), browser) // this name switches the node off
+        _ = try await visit(page("stop"), browser) // this name switches the node off
         tab.reload()
-        try await wait("a message about the node") { tab.problem == .nodeUnavailable }
+        try await waitUntil("a message about the node") { tab.problem == .nodeUnavailable }
         // This page could be reached directly, so opening it would be a leak.
-        let other = try await open(page("site"), browser)
+        let other = try await visit(page("site"), browser)
         XCTAssertEqual(other.problem, .nodeUnavailable)
         browser.closeAll()
     }
@@ -160,10 +160,10 @@ final class TrafficTests: XCTestCase {
         let one = Service.own(name: "one", url: page("site")), two = Service.own(name: "two", url: page("site"))
         let first = browser(.direct)
         for service in [one, two] {
-            let tab = try await open(page("site"), in: service, first)
-            let empty = try await run(read, tab)
+            let tab = try await visit(page("site"), in: service, first)
+            let empty = try await script(read, tab)
             XCTAssertEqual(empty, "none none")
-            _ = try await run("""
+            _ = try await script("""
                 localStorage.setItem('user', '\(service.name)')
                 document.cookie = 'user=\(service.name); max-age=3600; secure'
                 return ''
@@ -173,14 +173,14 @@ final class TrafficTests: XCTestCase {
 
         let second = browser(.direct)
         for service in [one, two] {
-            let tab = try await open(page("site"), in: service, second)
-            let kept = try await run(read, tab)
+            let tab = try await visit(page("site"), in: service, second)
+            let kept = try await script(read, tab)
             XCTAssertEqual(kept, "\(service.name) user=\(service.name)")
         }
         await second.clear(one)
         XCTAssertEqual(second.tabs.map(\.service.id), [two.id])
-        let cleared = try await open(page("site"), in: one, second)
-        let gone = try await run(read, cleared), other = try await run(read, second.tabs[0])
+        let cleared = try await visit(page("site"), in: one, second)
+        let gone = try await script(read, cleared), other = try await script(read, second.tabs[0])
         XCTAssertEqual(gone, "none none")
         XCTAssertEqual(other, "two user=two")
         await second.clear(one)
@@ -189,23 +189,23 @@ final class TrafficTests: XCTestCase {
 
     func testTabComesBackAfterItsPageCrashes() async throws {
         let browser = browser(.direct)
-        let tab = try await open(page("site", "/deep"), browser)
+        let tab = try await visit(page("site", "/deep"), browser)
         let kill = NSSelectorFromString("_killWebContentProcess")
         let view = try XCTUnwrap(tab.webView)
         try XCTSkipUnless(view.responds(to: kill))
         view.perform(kill)
-        try await wait("crash") { tab.problem == .crashed }
+        try await waitUntil("crash") { tab.problem == .crashed }
         tab.reload()
-        try await wait("page after crash") { tab.problem == nil && tab.webView != nil && !tab.isLoading && tab.title == "Hub test" }
+        try await waitUntil("page after crash") { tab.problem == nil && tab.webView != nil && !tab.isLoading && tab.title == "Hub test" }
         XCTAssertEqual(tab.url.path(), "/deep")
         browser.closeAll()
     }
 
     func testInsecureSitesAreNotOpened() async throws {
         let browser = browser(.direct)
-        let tab = try await open(page("site", "/insecure"), browser)
+        let tab = try await visit(page("site", "/insecure"), browser)
         XCTAssertEqual(tab.problem, .noEncryption)
-        let better = try await open(URL(string: "http://example.com/")!, browser)
+        let better = try await visit(URL(string: "http://example.com/")!, browser)
         XCTAssertNil(better.problem)
         XCTAssertEqual(better.url.scheme, "https")
         browser.closeAll()
@@ -213,24 +213,24 @@ final class TrafficTests: XCTestCase {
 
     func testDownloadsFinishCancelAndFail() async throws {
         let browser = browser(node)
-        let tab = try await open(page("hidden"), browser)
+        let tab = try await visit(page("hidden"), browser)
         let downloads = browser.downloads
 
         tab.open(page("hidden", "/file"))
-        try await wait("file") { downloads.items.first?.state == .done }
+        try await waitUntil("file") { downloads.items.first?.state == .done }
         let file = try XCTUnwrap(downloads.items.first?.file)
         XCTAssertEqual(try Data(contentsOf: file).count, 20 << 20)
         XCTAssertTrue(file.path().hasPrefix(folder.appending(path: "Downloads").path()))
         XCTAssertFalse(file.lastPathComponent.contains("/"))
 
         tab.open(page("hidden", "/slow"))
-        try await wait("slow start") { downloads.items.count == 2 }
+        try await waitUntil("slow start") { downloads.items.count == 2 }
         try await Task.sleep(for: .seconds(1))
         downloads.cancel(downloads.items[0])
         XCTAssertEqual(downloads.items[0].state, .cancelled)
 
         tab.open(page("hidden", "/cut"))
-        try await wait("cut") { downloads.items.count == 3 && downloads.items[0].state == .failed }
+        try await waitUntil("cut") { downloads.items.count == 3 && downloads.items[0].state == .failed }
         let left = try FileManager.default.contentsOfDirectory(atPath: folder.appending(path: "Downloads").path())
         XCTAssertEqual(left.count, 1, "unfinished files must not stay")
         XCTAssertNil(tab.problem)
