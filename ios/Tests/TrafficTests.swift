@@ -30,8 +30,8 @@ final class TrafficTests: XCTestCase {
                 downloads: Downloads(folder: folder.appending(path: "Downloads")), route: route)
     }
 
-    private func waitUntil(_ seconds: Double = 40, _ what: String, until done: () async throws -> Bool) async throws {
-        let end = Date.now.addingTimeInterval(seconds)
+    private func waitUntil(_ what: String, until done: () async throws -> Bool) async throws {
+        let end = Date.now.addingTimeInterval(40)
         while Date.now < end {
             if try await done() { return }
             try await Task.sleep(for: .milliseconds(200))
