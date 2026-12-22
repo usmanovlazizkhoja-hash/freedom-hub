@@ -31,15 +31,16 @@ final class ScreensTests: XCTestCase {
         let search = app.textFields["search"]
         search.tap()
         search.typeText("example.com\n")
-        XCTAssertTrue(app.staticTexts["Example Domain"].waitForExistence(timeout: 40))
+        XCTAssertTrue(app.webViews.staticTexts["Learn more"].waitForExistence(timeout: 40))
         picture("2-browser")
 
-        app.buttons["Вкладки"].firstMatch.tap()
+        app.buttons["browser-tabs"].tap()
         XCTAssertTrue(app.buttons["Закрыть все"].waitForExistence(timeout: 10))
         picture("3-tabs")
 
         app.tabBars.buttons["История"].tap()
-        XCTAssertTrue(app.staticTexts["Example Domain"].waitForExistence(timeout: 10))
+        let visit = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Example Domain'"))
+        XCTAssertTrue(visit.firstMatch.waitForExistence(timeout: 10))
         app.tabBars.buttons["Загрузки"].tap()
         XCTAssertTrue(app.staticTexts["Загрузок пока нет"].waitForExistence(timeout: 10))
         app.tabBars.buttons["Настройки"].tap()
@@ -47,9 +48,12 @@ final class ScreensTests: XCTestCase {
         picture("4-settings")
 
         app.tabBars.buttons["Главная"].tap()
-        app.buttons["open-instagram"].tap()
-        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 20))
-        sleep(12)
-        picture("5-instagram")
+        for (index, id) in ["instagram", "facebook", "youtube"].enumerated() {
+            app.buttons["open-" + id].tap()
+            XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 20))
+            sleep(12)
+            picture("\(index + 5)-\(id)")
+            app.buttons["browser-home"].tap()
+        }
     }
 }

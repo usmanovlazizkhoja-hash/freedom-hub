@@ -30,6 +30,8 @@ struct BrowserView: View {
             bottomBar
         }
         .background(Color(.background).ignoresSafeArea())
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(.isModal)
         .confirmationDialog("Открыть другое приложение?", isPresented: .init(
             get: { tab.leaving != nil }, set: { if !$0 { tab.leaving = nil } }), titleVisibility: .visible,
             presenting: tab.leaving) { url in
@@ -106,7 +108,9 @@ struct BrowserView: View {
             button("Назад", "chevron.left") { tab.back() }.disabled(!tab.canGoBack)
             button("Вперёд", "chevron.right") { tab.forward() }.disabled(!tab.canGoForward)
             button("Главная", "square.grid.2x2.fill", action: showHome)
+                .accessibilityIdentifier("browser-home")
             button("Вкладки", "square.on.square", action: showTabs)
+                .accessibilityIdentifier("browser-tabs")
             Menu {
                 if tab.service.id != Service.web.id {
                     Button(library.isFavorite(tab.service) ? "Убрать из избранного" : "В избранное",
