@@ -33,7 +33,7 @@ final class Icons {
         configuration.timeoutIntervalForResource = 40
         let session = URLSession(configuration: configuration)
         await withTaskGroup(of: (String, Data?).self) { group in
-            for service in wanted { group.addTask { (service.id, await Self.find(for: service.url, session)) } }
+            for service in wanted { group.addTask { (service.id, await Self.find(for: service, session)) } }
             for await (id, data) in group { if let data { keep(data, for: id) } }
         }
         session.finishTasksAndInvalidate()
@@ -73,11 +73,13 @@ final class Icons {
 
     // MARK: Looking for the icon
 
-    nonisolated private static func find(for site: URL, _ session: URLSession) async -> Data? {
-        var page = site, html = ""
-        if let (data, response) = try? await session.data(from: site), data.count < 4 << 20 {
+    nonisolated private static func find(for service: Service, _ session: URLSession) async -> Data? {
+        var page = service.url, html = ""
+        // A site may answer with a sign-in page of another one, for example Instagram with Facebook's.
+        if let (data, response) = try? await session.data(from: service.url), data.count < 4 << 20,
+           let final = response.url, service.owns(final) {
             html = String(decoding: data, as: UTF8.self)
-            page = response.url ?? site
+            page = final
         }
         return await best(of: candidates(in: html, page: page), session)
     }

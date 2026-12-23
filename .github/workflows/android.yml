@@ -4,6 +4,9 @@ on:
   push:
     paths: [android/**, node/**, ios/TestSite/**, .github/workflows/android.yml]
   workflow_dispatch:
+    inputs:
+      only:
+        description: Run only these tests, for example TrafficTest#computerPagesFitTheScreen ScreensTest
 
 permissions:
   contents: write
@@ -50,12 +53,15 @@ jobs:
             "system-images;android-36;google_apis;x86_64" "system-images;android-29;default;x86_64" > /dev/null
           ./gradlew --no-daemon -q testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest assembleRelease
       - name: Look at an old Android
+        if: ${{ !inputs.only }}
         run: ./emulator-test.sh "system-images;android-29;default;x86_64" look
       - name: Test on a new Android
         if: always()
+        env:
+          ONLY: ${{ inputs.only }}
         run: ./emulator-test.sh "system-images;android-36;google_apis;x86_64" full
       - name: Traffic record
-        if: always()
+        if: always() && !inputs.only
         run: |
           cd "$RUNNER_TEMP/hub"
           for f in plain tls stop site; do echo "== $f"; cat $f.log; done

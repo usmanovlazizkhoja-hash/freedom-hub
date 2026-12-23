@@ -35,7 +35,8 @@ class Icons(private val route: Route, private val folder: File) {
         if (route == Route.Blocked) return
         val old = System.currentTimeMillis() - 30L * 24 * 3600 * 1000
         for (service in services.filter { file(it).lastModified() < old && asked.add(it.id) }) workers.execute {
-            val (page, html) = read(service.url, 4 shl 20)?.let { it.first to it.second.decodeToString() } ?: (service.url to "")
+            // A site may answer with a sign-in page of another one: Instagram did with Facebook's, and showed its icon.
+            val (page, html) = read(service.url, 4 shl 20)?.takeIf { service.owns(it.first) }?.let { it.first to it.second.decodeToString() } ?: (service.url to "")
             keep(best(candidates(html, page)), service)
         }
     }

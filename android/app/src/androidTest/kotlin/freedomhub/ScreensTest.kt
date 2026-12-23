@@ -6,6 +6,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.Configurator
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -37,6 +38,7 @@ class ScreensTest {
     }
 
     @Before fun open() {
+        Configurator.getInstance().waitForIdleTimeout = 1000 // a site that moves is never idle
         device.setOrientationNatural()
         device.pressHome()
         runner.targetContext.run {

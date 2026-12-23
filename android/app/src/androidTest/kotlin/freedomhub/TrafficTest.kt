@@ -1,5 +1,6 @@
 package freedomhub
 
+import android.view.ViewGroup
 import android.webkit.WebView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -73,13 +74,13 @@ class TrafficTest {
     /** A slow emulator needs more time: `-e patience 10`. */
     private val patience = InstrumentationRegistry.getArguments().getString("patience")?.toInt() ?: 1
 
-    private fun waitUntil(what: String, seconds: Int = 40, done: () -> Boolean) {
+    private fun waitUntil(what: String, state: () -> String = { "" }, seconds: Int = 40, done: () -> Boolean) {
         val end = System.currentTimeMillis() + seconds * 1000L * patience
         while (System.currentTimeMillis() < end) {
             if (main(done)) return
             Thread.sleep(200)
         }
-        throw AssertionError("waited too long: $what")
+        throw AssertionError("waited too long: $what ${main(state)}")
     }
 
     private fun browser(route: Route): Browser {
@@ -92,8 +93,12 @@ class TrafficTest {
     }
 
     private fun visit(url: String, browser: Browser, service: Service = Service.own("test", url)): Tab {
-        val tab = main { browser.open(url, service); browser.selected!! }
-        waitUntil("page $url") { tab.problem.let { it != null && it != Tab.Problem.Slow } || (!tab.isLoading && tab.title.isNotEmpty() && tab.title != url) }
+        // The page is put on the screen: without a size it does not know its width.
+        val tab = main {
+            browser.open(url, service)
+            browser.selected!!.also { tab -> tab.view?.let { activity.addContentView(it, ViewGroup.LayoutParams(-1, -1)) } }
+        }
+        waitUntil("page $url", { "${tab.problem} loading=${tab.isLoading} title=${tab.title} url=${tab.url}" }) { tab.problem.let { it != null && it != Tab.Problem.Slow } || (!tab.isLoading && tab.title.isNotEmpty() && tab.title != url) }
         return tab
     }
 
@@ -293,7 +298,7 @@ class TrafficTest {
         val tab = visit(page(near, "/wide"), browser)
         main { tab.toggleDesktop() }
         var width = ""
-        waitUntil("the whole width") {
+        waitUntil("the whole width", { width }) {
             tab.view!!.evaluateJavascript("innerWidth + ' ' + document.documentElement.scrollWidth") { width = it.trim('"') }
             width.split(' ').mapNotNull(String::toIntOrNull).let { it.size == 2 && it[0] >= 700 && it[1] <= it[0] + 1 }
         }
@@ -317,7 +322,7 @@ class TrafficTest {
 
     @Test fun onlyRecentTabsStayAwake() {
         val browser = browser(Route.Direct)
-        repeat(6) { visit(page(near, "/$it"), browser) }
+        repeat(6) { visit(page(near, "/$it"), browser, Service.web) }
         assertEquals(Browser.AWAKE_LIMIT, main { browser.tabs.count { it.view != null } })
         main { repeat(3) { browser.open(page(near)) } }
         assertEquals(Browser.TAB_LIMIT, main { browser.tabs.size })

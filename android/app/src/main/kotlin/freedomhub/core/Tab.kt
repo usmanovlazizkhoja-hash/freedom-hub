@@ -97,6 +97,8 @@ class Tab(val service: Service, url: String, private val browser: Browser, val o
     private var secured: String? = null
     /** The address that failed. Its own error page must not hide our message. */
     private var failed: String? = null
+    /** The address whose answer became a file. The end of that file is not the business of the page. */
+    private var handedOver: String? = null
     /** A window opened by a site that has not shown anything yet. */
     private var isBlank = opener != null
     private var pageFiles: PageFiles? = null
@@ -155,6 +157,7 @@ class Tab(val service: Service, url: String, private val browser: Browser, val o
 
     /** Starts to wait for the first words of a page. */
     private fun began() {
+        handedOver = null
         isLoading = true
         isSecure = false
         progress = 0f
@@ -288,6 +291,7 @@ class Tab(val service: Service, url: String, private val browser: Browser, val o
         val current = view ?: return
         val agent = current.settings.userAgentString
         val page = Address.host(url)
+        handedOver = address
         when (address.substringBefore(':')) {
             "https" -> {
                 val cookies = Profiles.of(service).cookieManager
@@ -368,7 +372,7 @@ class Tab(val service: Service, url: String, private val browser: Browser, val o
 
         override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
             if (view !== this@Tab.view) return
-            if (failed != null && failed != url) {
+            if (failed != null && failed != url && Address.secured(failed!!) != url) {
                 failed = null
                 problem = null
             }
@@ -397,7 +401,7 @@ class Tab(val service: Service, url: String, private val browser: Browser, val o
         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
             if (!request.isForMainFrame || view !== this@Tab.view) return
             // The key was refused a moment ago: that is the real reason.
-            if (problem == Problem.NodeKey) return
+            if (problem == Problem.NodeKey || request.url.toString() == handedOver) return
             fail(request.url.toString(), problem(error.description.toString(), browser.usesNode))
         }
 
@@ -455,6 +459,14 @@ class Tab(val service: Service, url: String, private val browser: Browser, val o
         override fun onPermissionRequest(request: PermissionRequest) {
             val camera = PermissionRequest.RESOURCE_VIDEO_CAPTURE in request.resources
             val sound = PermissionRequest.RESOURCE_AUDIO_CAPTURE in request.resources
+            if (PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID in request.resources && request.origin.scheme == "https" && question == null) {
+                question = Question("Разрешить защищённую музыку и видео?",
+                    "Просит сайт ${request.origin.host}. Без этого музыка и фильмы на нём не играют. Сайт получит номер этого телефона для защиты от копирования.",
+                    "Разрешить") { yes ->
+                    if (yes) request.grant(arrayOf(PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID)) else request.deny()
+                }
+                return
+            }
             if ((!camera && !sound) || request.origin.scheme != "https" || question != null) return request.deny()
             val what = if (camera && sound) "камеру и микрофон" else if (camera) "камеру" else "микрофон"
             val wanted = buildList {

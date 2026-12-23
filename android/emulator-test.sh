@@ -10,7 +10,7 @@ echo no | "$SDK/cmdline-tools/latest/bin/avdmanager" create avd -f -n "hub" -k "
 echo "disk.dataPartition.size=4G" >> "$ANDROID_AVD_HOME/hub.avd/config.ini"
 pkill -f KotlinCompileDaemon || true # the build is over, the phone needs its memory
 free -m | sed -n 2p
-"$SDK/emulator/emulator" -avd hub -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 -cores 2 > emulator.log 2>&1 &
+"$SDK/emulator/emulator" -avd hub -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 6144 -cores 2 > emulator.log 2>&1 &
 EMULATOR=$!
 # Every command has a time limit: a phone that hangs must not hold the whole check.
 adb() { timeout "${LIMIT:-60}" "$ADB" "$@"; }
@@ -35,8 +35,8 @@ if [ "$2" = full ]; then
   adb uninstall $APP
   LIMIT=180 adb install -r app/build/outputs/apk/debug/app-debug.apk
   LIMIT=180 adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-  for TESTS in CoreTest TrafficTest ScreensTest; do
-    [ -f "app/src/androidTest/kotlin/freedomhub/$TESTS.kt" ] || continue
+  # ONLY names the tests to run, for example "TrafficTest#downloadsFinishCancelAndFail ScreensTest".
+  for TESTS in ${ONLY:-TrafficTest ScreensTest}; do
     adb logcat -c || true
     LIMIT=700 adb shell am instrument -w -r -e hubKey "$KEY" -e class freedomhub.$TESTS \
       $APP.test/androidx.test.runner.AndroidJUnitRunner > tests.log || echo "$TESTS: stopped by the time limit"

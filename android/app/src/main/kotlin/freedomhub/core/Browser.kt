@@ -10,7 +10,7 @@ import java.io.File
 /** All open tabs. Used only from the main thread. */
 class Browser(
     val context: Context, val library: Library, val downloads: Downloads, val route: Route,
-    val icons: Icons = Icons(route, File(context.cacheDir, "icons")),
+    val icons: Icons = Icons(route, File(context.cacheDir, "site-icons")),
 ) {
     private val list = mutableStateListOf<Tab>()
     val tabs: List<Tab> get() = list
