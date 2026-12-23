@@ -285,6 +285,8 @@ class Tab(val service: Service, url: String, private val browser: Browser, val o
         val agent = current.settings.userAgentString
         val page = Address.host(url)
         handedOver = address
+        // The news of the file's end may even come first.
+        if (url == address) problem = null
         when (address.substringBefore(':')) {
             "https" -> {
                 val cookies = Profiles.of(service).cookieManager
