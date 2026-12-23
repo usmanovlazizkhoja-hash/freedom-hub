@@ -16,7 +16,7 @@ permissions:
 jobs:
   app:
     runs-on: ${{ inputs.runner || 'macos-15' }}
-    timeout-minutes: 40
+    timeout-minutes: 120
     defaults:
       run:
         working-directory: ios

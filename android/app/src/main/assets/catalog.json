@@ -75,7 +75,7 @@
         "twitter.com"
       ],
       "storeID": "8E43E4D3-BDFC-57B7-9550-0D2EC1E9C276",
-      "desktop": false,
+      "desktop": true,
       "status": "testing",
       "note": "Закрыто: Россия, Китай, Иран"
     },
@@ -136,24 +136,9 @@
         "tiktok.com"
       ],
       "storeID": "9E49BE1A-D60F-5722-A56B-3BCE73804E4E",
-      "desktop": false,
+      "desktop": true,
       "status": "testing",
       "note": "Закрыто: Узбекистан, Индия, Иран"
-    },
-    {
-      "id": "capcut",
-      "name": "CapCut",
-      "url": "https://www.capcut.com/",
-      "category": "Видео и музыка",
-      "summary": "Шаблоны и проекты. Монтировать на телефоне лучше в приложении CapCut",
-      "color": "475569",
-      "hosts": [
-        "capcut.com"
-      ],
-      "storeID": "1164C078-6FB5-46EC-B94E-B6E866F20804",
-      "desktop": false,
-      "status": "limited",
-      "note": "Закрыто: Индия"
     },
     {
       "id": "twitch",
@@ -175,15 +160,30 @@
       "name": "Spotify",
       "url": "https://open.spotify.com/",
       "category": "Видео и музыка",
-      "summary": "Музыка внутри приложения может не играть",
+      "summary": "Плеер сайта, приложение Spotify не нужно. Играет после входа",
       "color": "178A41",
       "hosts": [
         "spotify.com"
       ],
       "storeID": "240AA6A7-AA93-45E9-8A5F-75B59CD082FF",
-      "desktop": false,
+      "desktop": true,
       "status": "limited",
       "note": "Сам не обслуживает Россию"
+    },
+    {
+      "id": "capcut",
+      "name": "CapCut",
+      "url": "https://www.capcut.com/",
+      "category": "Видео и музыка",
+      "summary": "Шаблоны и проекты. Монтировать на телефоне лучше в приложении CapCut",
+      "color": "475569",
+      "hosts": [
+        "capcut.com"
+      ],
+      "storeID": "1164C078-6FB5-46EC-B94E-B6E866F20804",
+      "desktop": false,
+      "status": "limited",
+      "note": "Закрыто: Индия"
     },
     {
       "id": "threads",
@@ -197,22 +197,7 @@
         "threads.net"
       ],
       "storeID": "F7CF5240-9360-4FE1-B024-69F374D0AA89",
-      "desktop": false,
-      "status": "testing",
-      "note": "Закрыто: Россия"
-    },
-    {
-      "id": "snapchat",
-      "name": "Snapchat",
-      "url": "https://www.snapchat.com/",
-      "category": "Закрыто в некоторых странах",
-      "summary": "Короткие видео и истории",
-      "color": "B8A500",
-      "hosts": [
-        "snapchat.com"
-      ],
-      "storeID": "5C90D832-DD24-4625-A427-E9312585999A",
-      "desktop": false,
+      "desktop": true,
       "status": "testing",
       "note": "Закрыто: Россия"
     },
@@ -317,7 +302,7 @@
         "behance.net"
       ],
       "storeID": "AF4DE5DA-135B-4FF9-B9EC-13E176C26914",
-      "desktop": false,
+      "desktop": true,
       "status": "testing",
       "note": "Закрыто: Россия"
     },
@@ -347,8 +332,23 @@
         "speedtest.net"
       ],
       "storeID": "612A3FED-ACF5-43BB-A775-937276000792",
-      "desktop": false,
+      "desktop": true,
       "status": "testing",
+      "note": "Закрыто: Россия"
+    },
+    {
+      "id": "snapchat",
+      "name": "Snapchat",
+      "url": "https://www.snapchat.com/spotlight",
+      "category": "Закрыто в некоторых странах",
+      "summary": "Короткие видео. Переписка только в приложении Snapchat",
+      "color": "B8A500",
+      "hosts": [
+        "snapchat.com"
+      ],
+      "storeID": "5C90D832-DD24-4625-A427-E9312585999A",
+      "desktop": false,
+      "status": "limited",
       "note": "Закрыто: Россия"
     },
     {
