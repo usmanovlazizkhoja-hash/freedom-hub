@@ -369,7 +369,7 @@ class TrafficTest {
         main { tab.open(page("hidden", "/cut")) }
         waitUntil("cut") { downloads.items.size == 3 && downloads.items[0].state == DownloadItem.State.Failed }
         waitUntil("unfinished files must not stay") { File(folder, "Downloads").list()!!.size == 1 }
-        assertNull(main { tab.problem })
+        assertNull(main { "${tab.url} ${tab.view?.url} ${downloads.items.map { it.name to it.state }}" }, main { tab.problem })
 
         // A file that the page makes by itself.
         script("""
