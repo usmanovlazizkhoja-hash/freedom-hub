@@ -69,6 +69,7 @@ jobs:
       - name: Test
         env:
           ONLY: ${{ inputs.only }}
+          TEST_RUNNER_HUB_SURVEY: ${{ contains(inputs.only, 'CatalogueTests') && 'yes' || 'no' }}
         run: |
           set -o pipefail
           xcodebuild -project FreedomHub.xcodeproj -scheme FreedomHub -destination "id=$DEVICE" \
