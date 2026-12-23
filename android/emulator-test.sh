@@ -10,7 +10,7 @@ echo no | "$SDK/cmdline-tools/latest/bin/avdmanager" create avd -f -n "hub" -k "
 echo "disk.dataPartition.size=4G" >> "$ANDROID_AVD_HOME/hub.avd/config.ini"
 pkill -f KotlinCompileDaemon || true # the build is over, the phone needs its memory
 free -m | sed -n 2p
-"$SDK/emulator/emulator" -avd hub -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 6144 -cores 2 > emulator.log 2>&1 &
+"$SDK/emulator/emulator" -avd hub -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -feature -Vulkan -memory 6144 -cores 2 > emulator.log 2>&1 &
 EMULATOR=$!
 # Every command has a time limit: a phone that hangs must not hold the whole check.
 adb() { timeout "${LIMIT:-60}" "$ADB" "$@"; }
