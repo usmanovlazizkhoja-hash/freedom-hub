@@ -50,6 +50,7 @@ enum class Section(val title: String, val icon: ImageVector) {
 @Composable
 fun Root(browser: Browser, connection: Connection, theme: Theme, restart: () -> Unit, setTheme: (Theme) -> Unit) {
     var section by rememberSaveable { mutableStateOf(Section.Home) }
+    var serverOpen by rememberSaveable { mutableStateOf(false) }
     fun show(next: Section) {
         section = next
         browser.isOpen = false
@@ -71,7 +72,7 @@ fun Root(browser: Browser, connection: Connection, theme: Theme, restart: () -> 
                     Section.entries.forEach { item ->
                         NavigationBarItem(
                             selected = section == item,
-                            onClick = { section = item },
+                            onClick = { section = item; serverOpen = false },
                             icon = {
                                 BadgedBox({
                                     if (item == Section.Tabs && browser.tabs.isNotEmpty()) Badge { Text("${browser.tabs.size}") }
@@ -89,13 +90,14 @@ fun Root(browser: Browser, connection: Connection, theme: Theme, restart: () -> 
                     Section.Tabs -> TabsScreen(browser) { section = Section.Home }
                     Section.History -> HistoryScreen(browser)
                     Section.Downloads -> DownloadsScreen(browser.downloads)
-                    Section.Settings -> SettingsScreen(browser, connection, theme, restart, setTheme)
+                    Section.Settings -> SettingsScreen(browser, connection, theme, restart, serverOpen, { serverOpen = it }, setTheme)
                 }
             }
         }
         AnimatedVisibility(covered, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
             browser.selected?.let { tab ->
-                key(tab.id) { BrowserScreen(browser, tab, home = { show(Section.Home) }, tabs = { show(Section.Tabs) }) }
+                key(tab.id) { BrowserScreen(browser, tab, home = { show(Section.Home) }, tabs = { show(Section.Tabs) },
+                    server = { serverOpen = true; show(Section.Settings) }) }
             }
         }
         connection.offered?.let { code -> ConnectDialog(connection, code, restart) { connection.offered = null } }

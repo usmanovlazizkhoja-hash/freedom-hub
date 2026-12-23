@@ -53,6 +53,8 @@ class Tab(val service: Service, url: String, private val browser: Browser, val o
             "Он не умеет шифровать связь, и введённое на нём могут увидеть чужие. Freedom Hub такие сайты не открывает.")
         data object Slow : Problem("Сайт долго не отвечает",
             "Возможно, он не работает или закрыт в вашей стране. Откройте его в обычном браузере: если и там пусто, дело не в приложении.")
+        data object Silent : Problem("Сайт не отвечает",
+            "Возможно, он не работает или закрыт в вашей сети. Попробуйте ещё раз немного позже.")
         data object Crashed : Problem("Страница закрылась", "Сайту не хватило памяти. Откройте его заново.")
         data class Other(val text: String) : Problem("Страница не открылась", text)
     }
@@ -288,6 +290,11 @@ class Tab(val service: Service, url: String, private val browser: Browser, val o
             }
         }
     }
+
+    /** A service of the catalogue that does not open without a server is most likely closed in this network. */
+    val seemsClosed: Boolean
+        get() = !browser.usesNode && service.isKnown && service.owns(url) &&
+            (problem == Problem.Slow || problem == Problem.Silent || problem == Problem.NotFound)
 
     private fun fail(url: String, problem: Problem) {
         if (Address.isWeb(url)) this.url = url
@@ -572,7 +579,7 @@ class Tab(val service: Service, url: String, private val browser: Browser, val o
                 error == "ERR_NAME_NOT_RESOLVED" -> if (usesNode) Problem.NodeUnavailable else Problem.NotFound
                 error.startsWith("ERR_CONNECTION") || error.endsWith("TIMED_OUT") || error == "ERR_EMPTY_RESPONSE" ||
                     error == "ERR_ADDRESS_UNREACHABLE" || error == "ERR_NETWORK_CHANGED" ->
-                    if (usesNode) Problem.NodeUnavailable else Problem.Other("Сайт не отвечает. Попробуйте ещё раз немного позже.")
+                    if (usesNode) Problem.NodeUnavailable else Problem.Silent
                 error == "ERR_HTTP_RESPONSE_CODE_FAILURE" ->
                     Problem.Other("Сайт ответил отказом. Он может быть перегружен или не пускать без входа. Попробуйте позже.")
                 else -> Problem.Other("Попробуйте ещё раз. Причина: $error.")

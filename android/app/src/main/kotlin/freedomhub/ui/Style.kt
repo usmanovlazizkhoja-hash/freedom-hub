@@ -99,12 +99,13 @@ fun Modifier.card(): Modifier =
 
 /** A calm message in the middle of an empty screen. */
 @Composable
-fun Notice(icon: ImageVector, title: String, text: String, modifier: Modifier = Modifier, actions: @Composable () -> Unit = {}) {
+fun Notice(icon: ImageVector, title: String, text: String, modifier: Modifier = Modifier,
+           picture: (@Composable () -> Unit)? = null, actions: @Composable () -> Unit = {}) {
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(32.dp),
         Arrangement.spacedBy(12.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
     ) {
-        Icon(icon, null, Modifier.size(52.dp), MaterialTheme.colorScheme.onSurfaceVariant)
+        if (picture != null) picture() else Icon(icon, null, Modifier.size(52.dp), MaterialTheme.colorScheme.onSurfaceVariant)
         Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurface)
         Text(text, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)

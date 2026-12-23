@@ -22,12 +22,17 @@ data class Service(
     val status: Status,
     /** Where the service is closed, or where it does not serve people itself. */
     val note: String? = null,
+    /** The number of the service's app in the App Store, whose icon helps when the site itself does not open. */
+    val appStore: Long? = null,
 ) {
     enum class Status(val title: String) {
         Works("Работает"), Limited("Есть ограничения"), Testing("Проверяется")
     }
 
     val isOwn: Boolean get() = category == OWN
+
+    /** A service of the catalogue, not a site that the person typed or added. */
+    val isKnown: Boolean get() = appStore != null
 
     fun owns(url: String): Boolean {
         val host = Address.host(url) ?: return false
@@ -40,7 +45,7 @@ data class Service(
     fun toJson(): JSONObject = JSONObject()
         .put("id", id).put("name", name).put("url", url).put("category", category).put("summary", summary)
         .put("color", color).put("hosts", JSONArray(hosts)).put("storeID", storeID).put("desktop", desktop)
-        .put("status", status.name.lowercase()).putOpt("note", note)
+        .put("status", status.name.lowercase()).putOpt("note", note).putOpt("appStore", appStore)
 
     companion object {
         const val OWN = "Мои сайты"
@@ -61,7 +66,8 @@ data class Service(
             json.getJSONArray("hosts").let { list -> List(list.length()) { list.getString(it) } },
             json.getString("storeID"), json.getBoolean("desktop"),
             Status.entries.first { it.name.equals(json.getString("status"), ignoreCase = true) },
-            json.optString("note").ifEmpty { null })
+            json.optString("note").ifEmpty { null },
+            json.optLong("appStore").takeIf { it != 0L })
 
         fun catalog(json: String): List<Service> =
             JSONObject(json).getJSONArray("services").objects().map(::fromJson)

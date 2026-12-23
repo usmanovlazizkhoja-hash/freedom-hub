@@ -5,6 +5,7 @@ struct BrowserView: View {
     let tab: Tab
     let showHome: () -> Void
     let showTabs: () -> Void
+    let showServer: () -> Void
 
     @Environment(Browser.self) private var browser
     @Environment(Library.self) private var library
@@ -24,7 +25,9 @@ struct BrowserView: View {
             ZStack {
                 Color(.background)
                 if let webView = tab.webView { WebPage(webView: webView) }
-                if let problem = tab.problem {
+                if tab.seemsClosed {
+                    ClosedView(service: tab.service, retry: { tab.reload() }, showServer: showServer)
+                } else if let problem = tab.problem {
                     ProblemView(problem: problem, retry: { tab.reload() }, leave: { openURL(tab.url) })
                 }
             }
@@ -155,6 +158,29 @@ private struct WebPage: UIViewRepresentable {
         webView.frame = box.bounds
         webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         box.addSubview(webView)
+    }
+}
+
+/// A known service did not open without a server: says why and what to do.
+struct ClosedView: View {
+    let service: Service
+    let retry: () -> Void
+    let showServer: () -> Void
+
+    var body: some View {
+        ContentUnavailableView {
+            VStack(spacing: 14) {
+                ServiceTile(service, size: 72)
+                Text("\(service.name) не открылся")
+            }
+        } description: {
+            Text("Похоже, он закрыт в вашей сети. Его открывает свой сервер в другой стране: подключите сервер в настройках, и \(service.name) будет открываться через него.")
+        } actions: {
+            Button("Мой сервер", action: showServer).buttonStyle(.borderedProminent)
+            Button("Повторить", action: retry)
+        }
+        .background(Color(.background))
+        .accessibilityIdentifier("closed")
     }
 }
 

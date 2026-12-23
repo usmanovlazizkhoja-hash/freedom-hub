@@ -29,6 +29,8 @@ struct Service: Codable, Identifiable, Hashable {
     var status: Status
     /// Where the service is closed, or where it does not serve people itself.
     var note: String?
+    /// The number of the service's app in the App Store, whose icon helps when the site itself does not open.
+    var appStore: Int?
 
     static let ownCategory = "Мои сайты"
 
@@ -45,6 +47,9 @@ struct Service: Codable, Identifiable, Hashable {
                        summary: host, color: "0E7490", hosts: [host], storeID: storeID,
                        desktop: false, status: .testing)
     }
+
+    /// A service of the catalogue, not a site that the person typed or added.
+    var isKnown: Bool { appStore != nil }
 
     func owns(_ url: URL) -> Bool {
         guard let host = url.host()?.lowercased() else { return false }

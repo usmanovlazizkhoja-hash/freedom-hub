@@ -1,3 +1,4 @@
+import SwiftUI
 import WebKit
 import XCTest
 @testable import FreedomHub
@@ -246,6 +247,37 @@ final class TrafficTests: XCTestCase {
         try await waitUntil("the second page") { !tab.isLoading && tab.title == "Wide" }
         try await waitUntil("the whole width after a window") { await isWhole() }
         browser.closeAll()
+    }
+
+    /// A known service whose site does not exist or stays silent, as in a network that closes it.
+    func testClosedServiceIsExplainedAndHasAnIcon() async throws {
+        var service = Service.own(name: "TikTok", url: URL(string: "https://closed.invalid/")!)
+        service.appStore = 835599320
+        let direct = browser(.direct)
+        let tab = try await visit(service.url, in: service, direct)
+        XCTAssertTrue(tab.seemsClosed)
+        let through = browser(node)
+        let other = try await visit(service.url, in: service, through)
+        XCTAssertNotNil(other.problem)
+        XCTAssertFalse(other.seemsClosed)
+        let icons = Icons(route: .direct, folder: folder.appending(path: "Store"))
+        await icons.refresh([service])
+        XCTAssertNotNil(icons.images[service.id])
+        if let screens = ProcessInfo.processInfo.environment["HUB_SCREENS"] {
+            let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+            let window = UIWindow(windowScene: scene)
+            window.rootViewController = UIHostingController(rootView: ClosedView(service: service, retry: {}, showServer: {})
+                .environment(icons).preferredColorScheme(.dark))
+            window.makeKeyAndVisible()
+            try await Task.sleep(for: .seconds(1))
+            let picture = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
+                window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+            }
+            try picture.pngData()?.write(to: URL(filePath: screens).appending(path: "7-closed.png"))
+            window.isHidden = true
+        }
+        direct.closeAll()
+        through.closeAll()
     }
 
     func testSilentSiteIsExplained() async throws {

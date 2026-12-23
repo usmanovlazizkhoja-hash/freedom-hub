@@ -8,7 +8,8 @@
 - Never read, export or log cookies and page contents. Do not change the user agent to look like another browser.
 - A service's `status` in `catalog.json` becomes `works` only after a check on a real iPhone.
 - The iPhone app has no third-party libraries; Android uses only AndroidX.
-- Service icons are fetched from the sites on the phone, like a browser does. Never bundle a logo.
+- Service icons are fetched on the phone: from the sites, like a browser does, and from the App Store (Apple's lookup)
+  when a site does not open. Never bundle a logo.
 - Both apps keep the same features and texts. `catalog.json` in `ios` and `android` must be identical.
 - In the interface the node is called "сервер" ("Мой сервер").
 - `server/install.sh` runs as root on other people's servers: no secrets in it, only the key's hash. Never build a real node with `-tags hubtest`.

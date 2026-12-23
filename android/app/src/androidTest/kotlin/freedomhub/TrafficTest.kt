@@ -313,6 +313,17 @@ class TrafficTest {
         waitUntil("page") { tab.problem == null && tab.title == "Hub test" && tab.isSecure }
     }
 
+    /** A known service whose site does not exist, as in a network that closes it. */
+    @Test fun closedServiceIsExplainedAndHasAnIcon() {
+        val service = Service.own("TikTok", "https://closed.invalid/").copy(appStore = 835599320)
+        val tab = visit(service.url, browser(Route.Direct), service)
+        assertTrue(main { tab.seemsClosed })
+        val other = visit(service.url, browser(node), service)
+        assertTrue(main { other.problem != null && !other.seemsClosed })
+        val icons = main { Icons(Route.Direct, File(folder, "store")).also { it.refresh(listOf(service)) } }
+        waitUntil("the icon from the App Store") { icons[service] != null }
+    }
+
     @Test fun iconComesFromTheSiteThroughNode() {
         val service = Service.own("icon", page("hidden", "/icon"))
         val icons = main { Icons(node, File(folder, "icons")).also { it.refresh(listOf(service)) } }

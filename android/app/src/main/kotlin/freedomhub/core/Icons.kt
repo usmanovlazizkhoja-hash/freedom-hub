@@ -7,6 +7,7 @@ import android.os.Looper
 import android.webkit.WebView
 import androidx.compose.runtime.mutableStateMapOf
 import org.json.JSONArray
+import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -15,12 +16,13 @@ import java.util.concurrent.Executors
 
 /**
  * The sites' own icons, taken from the sites themselves like in any browser. They are not part of the app.
- * While a site gives no icon, its tile shows a letter.
+ * A site that does not open gives no icon: then it is taken from the page of its app in the App Store.
+ * While there is no icon at all, the tile shows a letter.
  */
 class Icons(private val route: Route, private val folder: File, private val agent: String = "") {
     private val pictures = mutableStateMapOf<String, Bitmap>()
-    private val http = Http(route)
-    private val workers = Executors.newFixedThreadPool(4)
+    private val http = Http(route, silence = 15_000)
+    private val workers = Executors.newFixedThreadPool(8)
     private val main = Handler(Looper.getMainLooper())
     private val asked = mutableSetOf<String>()
 
@@ -34,10 +36,17 @@ class Icons(private val route: Route, private val folder: File, private val agen
     fun refresh(services: List<Service>) {
         if (route == Route.Blocked) return
         val old = System.currentTimeMillis() - 30L * 24 * 3600 * 1000
-        for (service in services.filter { file(it).lastModified() < old && asked.add(it.id) }) workers.execute {
+        val wanted = services.filter { file(it).lastModified() < old && asked.add(it.id) }
+        // One request to Apple for all of them, made when the first site stays closed.
+        val store by lazy { storeIcons(wanted.mapNotNull { it.appStore }) }
+        for (service in wanted) workers.execute {
             // A site may answer with a sign-in page of another one: Instagram did with Facebook's, and showed its icon.
-            val (page, html) = read(service.url, 4 shl 20)?.takeIf { service.owns(it.first) }?.let { it.first to it.second.decodeToString() } ?: (service.url to "")
-            keep(best(candidates(html, page)), service)
+            var reached = true
+            val answer = try { load(service.url, 4 shl 20) } catch (_: IOException) { reached = false; null }
+            val (page, html) = answer?.takeIf { service.owns(it.first) }?.let { it.first to it.second.decodeToString() } ?: (service.url to "")
+            // A site that cannot be reached has no icon to offer either.
+            val own = if (reached) best(candidates(html, page)) else null
+            keep(own ?: store[service.appStore]?.let { best(listOf(it)) }, service)
         }
     }
 
@@ -78,7 +87,11 @@ class Icons(private val route: Route, private val folder: File, private val agen
         }
     }
 
-    private fun read(address: String, limit: Int): Pair<String, ByteArray>? = try {
+    private fun read(address: String, limit: Int): Pair<String, ByteArray>? =
+        try { load(address, limit) } catch (_: IOException) { null }
+
+    /** `null` when the site answers with something else; an exception when it does not answer. */
+    private fun load(address: String, limit: Int): Pair<String, ByteArray>? =
         http.get(address) { if (agent.isEmpty()) emptyMap() else mapOf("User-Agent" to agent) }.use { answer ->
             if (answer.code != 200) return null
             val data = ByteArrayOutputStream()
@@ -91,11 +104,22 @@ class Icons(private val route: Route, private val folder: File, private val agen
             }
             answer.url to data.toByteArray()
         }
-    } catch (_: IOException) {
-        null
+
+    /** Addresses of the app icons, asked with one request to Apple. */
+    private fun storeIcons(numbers: List<Long>): Map<Long, String> {
+        if (numbers.isEmpty()) return emptyMap()
+        val answer = read("https://itunes.apple.com/lookup?id=" + numbers.joinToString(","), 4 shl 20) ?: return emptyMap()
+        return storeIcons(answer.second.decodeToString())
     }
 
     companion object {
+        fun storeIcons(answer: String): Map<Long, String> = runCatching {
+            JSONObject(answer).getJSONArray("results").objects().mapNotNull { app ->
+                val icon = app.optString("artworkUrl512").takeIf { it.startsWith("https://") } ?: return@mapNotNull null
+                app.getLong("trackId") to icon
+            }.toMap()
+        }.getOrDefault(emptyMap())
+
         private val tag = Regex("<link\\b[^>]*>", RegexOption.IGNORE_CASE)
 
         /** Icons named by the page, the largest first, then the two usual places. */

@@ -137,10 +137,9 @@ struct HomeView: View {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(service.name).font(.headline).foregroundStyle(Color(.ink))
                         Text(service.summary).font(.subheadline).foregroundStyle(Color(.quiet))
-                        if let note = service.note { Text(note).font(.caption).foregroundStyle(Color(.quiet)) }
-                        Text(service.status.title).font(.caption)
-                            .foregroundStyle(service.status == .limited ? Color(.caution)
-                                : service.status == .works ? Color(.good) : Color(.quiet))
+                        if service.status == .limited {
+                            Text(service.status.title).font(.caption).foregroundStyle(Color(.caution))
+                        }
                     }
                     Spacer(minLength: 0)
                 }
@@ -162,6 +161,7 @@ struct HomeView: View {
         Button("Выйти и очистить данные", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
             clearing = service
         }
+        if let note = service.note { Section(note) {} }
         if service.category == Service.ownCategory {
             Button("Удалить сайт", systemImage: "trash", role: .destructive) { removing = service }
         }

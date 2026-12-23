@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct SettingsView: View {
+    @Binding var showsServer: Bool
     @Environment(Browser.self) private var browser
     @Environment(Library.self) private var library
     @Environment(Connection.self) private var connection
@@ -39,12 +40,13 @@ struct SettingsView: View {
                     LabeledContent("Версия", value: Bundle.main
                         .object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
                 } footer: {
-                    Text("Freedom Hub самостоятельное приложение. Оно не связано с Instagram, Facebook, YouTube и другими сервисами из каталога. Значки приложение берёт с самих сайтов, они принадлежат их владельцам.")
+                    Text("Freedom Hub самостоятельное приложение. Оно не связано с Instagram, Facebook, YouTube и другими сервисами из каталога. Значки приложение берёт с самих сайтов и из App Store, они принадлежат их владельцам.")
                 }
                 .listRowBackground(Color(.surface))
             }
             .screen()
             .navigationTitle("Настройки")
+            .navigationDestination(isPresented: $showsServer) { ServerView() }
             .confirmationDialog("Очистить всё?", isPresented: $isClearing, titleVisibility: .visible) {
                 Button("Очистить", role: .destructive) { Task { await browser.clearEverything() } }
             } message: {

@@ -82,7 +82,7 @@ import freedomhub.core.Tab
 import java.io.File
 
 @Composable
-fun BrowserScreen(browser: Browser, tab: Tab, home: () -> Unit, tabs: () -> Unit) {
+fun BrowserScreen(browser: Browser, tab: Tab, home: () -> Unit, tabs: () -> Unit, server: () -> Unit) {
     var clearing by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val leave = { url: String -> openOutside(context, url) }
@@ -110,7 +110,15 @@ fun BrowserScreen(browser: Browser, tab: Tab, home: () -> Unit, tabs: () -> Unit
                     box.addView(page, FrameLayout.LayoutParams(-1, -1))
                 }
             }
-            tab.problem?.let { problem ->
+            if (tab.seemsClosed) {
+                val name = tab.service.name
+                Notice(Icons.Default.Warning, "$name не открылся",
+                    "Похоже, он закрыт в вашей сети. Его открывает свой сервер в другой стране: подключите сервер в настройках, и $name будет открываться через него.",
+                    Modifier.background(MaterialTheme.colorScheme.background).testTag("closed"), { ServiceTile(tab.service, 72.dp) }) {
+                    Button(server) { Text("Мой сервер") }
+                    TextButton({ tab.reload() }) { Text("Повторить") }
+                }
+            } else tab.problem?.let { problem ->
                 Notice(Icons.Default.Warning, problem.title, problem.advice,
                     Modifier.background(MaterialTheme.colorScheme.background).testTag("problem")) {
                     Button({ tab.reload() }) { Text("Повторить") }

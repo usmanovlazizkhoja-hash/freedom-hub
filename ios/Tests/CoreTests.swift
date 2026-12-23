@@ -22,6 +22,7 @@ final class CoreTests: XCTestCase {
         for service in services {
             XCTAssertEqual(service.url.scheme, "https", service.id)
             XCTAssertTrue(service.owns(service.url), service.id)
+            XCTAssertTrue(service.isKnown, service.id)
         }
     }
 
@@ -154,6 +155,12 @@ final class CoreTests: XCTestCase {
         browser.open(URL(string: "https://example.com")!)
         XCTAssertNil(browser.selected?.webView)
         XCTAssertEqual(browser.selected?.problem, .routeBlocked)
+    }
+
+    func testStoreIconsAreRead() {
+        let answer = #"{"resultCount":2,"results":[{"trackId":7,"artworkUrl512":"https://a.example/7.jpg"},{"trackId":8,"artworkUrl512":"http://a.example/8.jpg"},{"kind":"other"}]}"#
+        XCTAssertEqual(Icons.storeIcons(in: Data(answer.utf8)), [7: URL(string: "https://a.example/7.jpg")!])
+        XCTAssertTrue(Icons.storeIcons(in: Data("<html>".utf8)).isEmpty)
     }
 
     func testIconsAreFoundInThePage() {

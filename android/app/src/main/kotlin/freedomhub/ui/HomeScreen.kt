@@ -197,6 +197,9 @@ private fun ServiceMenu(browser: Browser, service: Service, close: () -> Unit, c
         browser.library.toggleFavorite(service)
     }
     Item("Выйти и очистить данные", risky = true) { close(); clear(service) }
+    service.note?.let {
+        Text(it, Modifier.padding(12.dp, 8.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
     if (service.isOwn) Item("Удалить сайт", risky = true) { close(); remove(service) }
 }
 
@@ -211,14 +214,9 @@ private fun ServiceRow(browser: Browser, service: Service, clear: (Service) -> U
                 Text(service.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface)
                 Text(service.summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                service.note?.let {
-                    Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (service.status == Service.Status.Limited) {
+                    Text(service.status.title, style = MaterialTheme.typography.labelMedium, color = LocalSigns.current.caution)
                 }
-                Text(service.status.title, style = MaterialTheme.typography.labelMedium, color = when (service.status) {
-                    Service.Status.Works -> LocalSigns.current.good
-                    Service.Status.Limited -> LocalSigns.current.caution
-                    Service.Status.Testing -> MaterialTheme.colorScheme.onSurfaceVariant
-                })
             }
         }
         Box(Modifier.padding(end = 6.dp)) {

@@ -7,7 +7,7 @@ import WebKit
 @Observable
 final class Tab: NSObject, Identifiable {
     enum Problem: Equatable {
-        case routeBlocked, offline, nodeUnavailable, notFound, unsafe, noEncryption, slow, crashed, other(String)
+        case routeBlocked, offline, nodeUnavailable, notFound, unsafe, noEncryption, slow, silent, crashed, other(String)
 
         var title: String {
             switch self {
@@ -18,6 +18,7 @@ final class Tab: NSObject, Identifiable {
             case .unsafe: "Соединение небезопасно"
             case .noEncryption: "Сайт работает без защиты"
             case .slow: "Сайт долго не отвечает"
+            case .silent: "Сайт не отвечает"
             case .crashed: "Страница закрылась"
             case .other: "Страница не открылась"
             }
@@ -32,6 +33,7 @@ final class Tab: NSObject, Identifiable {
             case .unsafe: "Сайт не смог подтвердить, что он настоящий. Лучше не вводить на нём пароли."
             case .noEncryption: "Он не умеет шифровать связь, и введённое на нём могут увидеть чужие. Freedom Hub такие сайты не открывает."
             case .slow: "Возможно, он не работает или закрыт в вашей стране. Откройте его в Safari: если и там пусто, дело не в приложении."
+            case .silent: "Возможно, он не работает или закрыт в вашей сети. Попробуйте ещё раз немного позже."
             case .crashed: "Сайту не хватило памяти. Откройте его заново."
             case .other(let text): text
             }
@@ -254,6 +256,12 @@ final class Tab: NSObject, Identifiable {
         }
     }
 
+    /// A service of the catalogue that does not open without a server is most likely closed in this network.
+    var seemsClosed: Bool {
+        guard let problem, browser?.usesNode != true, service.isKnown, service.owns(url) else { return false }
+        return [.slow, .silent, .notFound].contains(problem)
+    }
+
     private func fail(_ error: Error) {
         let error = error as NSError
         waiting?.cancel()
@@ -274,12 +282,15 @@ final class Tab: NSObject, Identifiable {
             return .offline
         case NSURLErrorServerCertificateUntrusted, NSURLErrorServerCertificateHasBadDate,
              NSURLErrorServerCertificateHasUnknownRoot, NSURLErrorServerCertificateNotYetValid,
-             NSURLErrorSecureConnectionFailed, NSURLErrorAppTransportSecurityRequiresSecureConnection:
+             NSURLErrorAppTransportSecurityRequiresSecureConnection:
             return .unsafe
+        case NSURLErrorSecureConnectionFailed:
+            // Networks that close a site often cut the connection right here.
+            return usesNode ? .unsafe : .silent
         case NSURLErrorCannotFindHost, NSURLErrorDNSLookupFailed:
             return usesNode ? .nodeUnavailable : .notFound
         case NSURLErrorCannotConnectToHost, NSURLErrorNetworkConnectionLost, NSURLErrorTimedOut:
-            return usesNode ? .nodeUnavailable : .other("Сайт не отвечает. Попробуйте ещё раз немного позже.")
+            return usesNode ? .nodeUnavailable : .silent
         default:
             return .other(error.localizedDescription)
         }

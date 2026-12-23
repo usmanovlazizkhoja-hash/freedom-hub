@@ -14,7 +14,8 @@
       "storeID": "B8F4F3A8-FA3A-5252-993E-4FA1FC3F35BF",
       "desktop": false,
       "status": "testing",
-      "note": "Закрыто: Россия, Китай, Иран"
+      "note": "Закрыто: Россия, Китай, Иран",
+      "appStore": 389801252
     },
     {
       "id": "facebook",
@@ -30,7 +31,8 @@
       "storeID": "31FAC33B-10A3-56B9-A7B1-29CE99833262",
       "desktop": false,
       "status": "testing",
-      "note": "Закрыто: Россия, Китай, Иран"
+      "note": "Закрыто: Россия, Китай, Иран",
+      "appStore": 284882215
     },
     {
       "id": "whatsapp",
@@ -45,7 +47,8 @@
       "storeID": "EB0CCDF1-0A56-5B17-B741-13C3B06A0455",
       "desktop": true,
       "status": "testing",
-      "note": "Закрыто: Россия, Китай"
+      "note": "Закрыто: Россия, Китай",
+      "appStore": 310633997
     },
     {
       "id": "telegram",
@@ -61,7 +64,8 @@
       "storeID": "64114570-6CFB-57FA-93DE-801C39FB0967",
       "desktop": false,
       "status": "testing",
-      "note": "Закрыто: Россия, Китай, Иран"
+      "note": "Закрыто: Россия, Китай, Иран",
+      "appStore": 686449807
     },
     {
       "id": "x",
@@ -77,7 +81,8 @@
       "storeID": "8E43E4D3-BDFC-57B7-9550-0D2EC1E9C276",
       "desktop": true,
       "status": "testing",
-      "note": "Закрыто: Россия, Китай, Иран"
+      "note": "Закрыто: Россия, Китай, Иран",
+      "appStore": 333903271
     },
     {
       "id": "reddit",
@@ -92,7 +97,8 @@
       "storeID": "B79F0E53-2B94-55FD-A878-AA26F5514B81",
       "desktop": false,
       "status": "testing",
-      "note": "Закрыто: Китай"
+      "note": "Закрыто: Китай",
+      "appStore": 1064216828
     },
     {
       "id": "discord",
@@ -107,7 +113,41 @@
       "storeID": "D89BDBE3-1FA7-5CCE-B33D-AABFFEE6BB70",
       "desktop": false,
       "status": "testing",
-      "note": "Закрыто: Россия, Турция, Китай"
+      "note": "Закрыто: Россия, Турция, Китай",
+      "appStore": 985746746
+    },
+    {
+      "id": "threads",
+      "name": "Threads",
+      "url": "https://www.threads.com/",
+      "category": "Общение",
+      "summary": "Короткие записи от Instagram",
+      "color": "334155",
+      "hosts": [
+        "threads.com",
+        "threads.net"
+      ],
+      "storeID": "F7CF5240-9360-4FE1-B024-69F374D0AA89",
+      "desktop": true,
+      "status": "testing",
+      "note": "Закрыто: Россия",
+      "appStore": 6446901002
+    },
+    {
+      "id": "snapchat",
+      "name": "Snapchat",
+      "url": "https://www.snapchat.com/spotlight",
+      "category": "Общение",
+      "summary": "Короткие видео. Переписка только в приложении Snapchat",
+      "color": "B8A500",
+      "hosts": [
+        "snapchat.com"
+      ],
+      "storeID": "5C90D832-DD24-4625-A427-E9312585999A",
+      "desktop": false,
+      "status": "limited",
+      "note": "Закрыто: Россия",
+      "appStore": 447188370
     },
     {
       "id": "youtube",
@@ -123,7 +163,8 @@
       "storeID": "A9399B31-0C88-5CA3-9924-F7680265BE97",
       "desktop": false,
       "status": "testing",
-      "note": "Закрыто: Россия, Китай, Иран"
+      "note": "Закрыто: Россия, Китай, Иран",
+      "appStore": 544007664
     },
     {
       "id": "tiktok",
@@ -138,7 +179,8 @@
       "storeID": "9E49BE1A-D60F-5722-A56B-3BCE73804E4E",
       "desktop": true,
       "status": "testing",
-      "note": "Закрыто: Узбекистан, Индия, Иран"
+      "note": "Закрыто: Узбекистан, Индия, Иран",
+      "appStore": 835599320
     },
     {
       "id": "twitch",
@@ -153,7 +195,56 @@
       "storeID": "60B67028-BCE7-5B2E-895F-73752AD89E8F",
       "desktop": false,
       "status": "testing",
-      "note": "Закрыто: Китай"
+      "note": "Закрыто: Китай",
+      "appStore": 460177396
+    },
+    {
+      "id": "soundcloud",
+      "name": "SoundCloud",
+      "url": "https://soundcloud.com/",
+      "category": "Видео и музыка",
+      "summary": "Музыка и подкасты",
+      "color": "F2600C",
+      "hosts": [
+        "soundcloud.com"
+      ],
+      "storeID": "A3EDE851-68FD-4435-A941-18484FEA33BF",
+      "desktop": false,
+      "status": "testing",
+      "note": "Закрыто: Россия, Китай",
+      "appStore": 336353151
+    },
+    {
+      "id": "vimeo",
+      "name": "Vimeo",
+      "url": "https://vimeo.com/watch",
+      "category": "Видео и музыка",
+      "summary": "Авторское видео и кино",
+      "color": "1289B8",
+      "hosts": [
+        "vimeo.com"
+      ],
+      "storeID": "B818A687-CAD2-48C3-AC8F-D652C9ED232A",
+      "desktop": false,
+      "status": "testing",
+      "note": "Закрыто: Китай",
+      "appStore": 425194759
+    },
+    {
+      "id": "dailymotion",
+      "name": "Dailymotion",
+      "url": "https://www.dailymotion.com/",
+      "category": "Видео и музыка",
+      "summary": "Видео со всего мира",
+      "color": "0066DC",
+      "hosts": [
+        "dailymotion.com"
+      ],
+      "storeID": "40A8D08F-A493-469E-8DF4-E7FD20E58F3E",
+      "desktop": false,
+      "status": "testing",
+      "note": "Закрыто: Россия, Китай",
+      "appStore": 336978041
     },
     {
       "id": "spotify",
@@ -168,7 +259,8 @@
       "storeID": "240AA6A7-AA93-45E9-8A5F-75B59CD082FF",
       "desktop": true,
       "status": "limited",
-      "note": "Сам не обслуживает Россию"
+      "note": "Сам не обслуживает Россию",
+      "appStore": 324684580
     },
     {
       "id": "capcut",
@@ -183,74 +275,14 @@
       "storeID": "1164C078-6FB5-46EC-B94E-B6E866F20804",
       "desktop": false,
       "status": "limited",
-      "note": "Закрыто: Индия"
-    },
-    {
-      "id": "threads",
-      "name": "Threads",
-      "url": "https://www.threads.com/",
-      "category": "Закрыто в некоторых странах",
-      "summary": "Короткие записи от Instagram",
-      "color": "334155",
-      "hosts": [
-        "threads.com",
-        "threads.net"
-      ],
-      "storeID": "F7CF5240-9360-4FE1-B024-69F374D0AA89",
-      "desktop": true,
-      "status": "testing",
-      "note": "Закрыто: Россия"
-    },
-    {
-      "id": "soundcloud",
-      "name": "SoundCloud",
-      "url": "https://soundcloud.com/",
-      "category": "Закрыто в некоторых странах",
-      "summary": "Музыка и подкасты",
-      "color": "F2600C",
-      "hosts": [
-        "soundcloud.com"
-      ],
-      "storeID": "A3EDE851-68FD-4435-A941-18484FEA33BF",
-      "desktop": false,
-      "status": "testing",
-      "note": "Закрыто: Россия, Китай"
-    },
-    {
-      "id": "vimeo",
-      "name": "Vimeo",
-      "url": "https://vimeo.com/watch",
-      "category": "Закрыто в некоторых странах",
-      "summary": "Авторское видео и кино",
-      "color": "1289B8",
-      "hosts": [
-        "vimeo.com"
-      ],
-      "storeID": "B818A687-CAD2-48C3-AC8F-D652C9ED232A",
-      "desktop": false,
-      "status": "testing",
-      "note": "Закрыто: Китай"
-    },
-    {
-      "id": "dailymotion",
-      "name": "Dailymotion",
-      "url": "https://www.dailymotion.com/",
-      "category": "Закрыто в некоторых странах",
-      "summary": "Видео со всего мира",
-      "color": "0066DC",
-      "hosts": [
-        "dailymotion.com"
-      ],
-      "storeID": "40A8D08F-A493-469E-8DF4-E7FD20E58F3E",
-      "desktop": false,
-      "status": "testing",
-      "note": "Закрыто: Россия, Китай"
+      "note": "Закрыто: Индия",
+      "appStore": 1500855883
     },
     {
       "id": "medium",
       "name": "Medium",
       "url": "https://medium.com/",
-      "category": "Закрыто в некоторых странах",
+      "category": "Интересное",
       "summary": "Статьи и личный опыт",
       "color": "475569",
       "hosts": [
@@ -259,13 +291,14 @@
       "storeID": "F3957FFD-47B2-4931-9124-BAE17699C21F",
       "desktop": false,
       "status": "testing",
-      "note": "Закрыто: Россия, Китай"
+      "note": "Закрыто: Россия, Китай",
+      "appStore": 828256236
     },
     {
       "id": "quora",
       "name": "Quora",
       "url": "https://www.quora.com/",
-      "category": "Закрыто в некоторых странах",
+      "category": "Интересное",
       "summary": "Вопросы и ответы",
       "color": "B92B27",
       "hosts": [
@@ -274,13 +307,14 @@
       "storeID": "33691EEB-21B0-4205-B272-59A4C6771AD4",
       "desktop": false,
       "status": "testing",
-      "note": "Закрыто: Китай"
+      "note": "Закрыто: Китай",
+      "appStore": 456034437
     },
     {
       "id": "flickr",
       "name": "Flickr",
       "url": "https://www.flickr.com/explore",
-      "category": "Закрыто в некоторых странах",
+      "category": "Интересное",
       "summary": "Фотографии и альбомы",
       "color": "D6006C",
       "hosts": [
@@ -289,13 +323,14 @@
       "storeID": "B3BD0330-0784-472B-B6F5-146DA92CF80E",
       "desktop": false,
       "status": "testing",
-      "note": "Закрыто: Китай"
+      "note": "Закрыто: Китай",
+      "appStore": 328407587
     },
     {
       "id": "behance",
       "name": "Behance",
       "url": "https://www.behance.net/",
-      "category": "Закрыто в некоторых странах",
+      "category": "Интересное",
       "summary": "Работы дизайнеров",
       "color": "1769FF",
       "hosts": [
@@ -304,13 +339,14 @@
       "storeID": "AF4DE5DA-135B-4FF9-B9EC-13E176C26914",
       "desktop": true,
       "status": "testing",
-      "note": "Закрыто: Россия"
+      "note": "Закрыто: Россия",
+      "appStore": 489667151
     },
     {
       "id": "chess",
       "name": "Chess.com",
       "url": "https://www.chess.com/",
-      "category": "Закрыто в некоторых странах",
+      "category": "Интересное",
       "summary": "Шахматы с людьми и компьютером",
       "color": "5D8A3A",
       "hosts": [
@@ -319,37 +355,8 @@
       "storeID": "AF935E17-FF04-497C-9C51-743C0B1D1AAA",
       "desktop": false,
       "status": "testing",
-      "note": "Закрыто: Россия"
-    },
-    {
-      "id": "speedtest",
-      "name": "Speedtest",
-      "url": "https://www.speedtest.net/",
-      "category": "Закрыто в некоторых странах",
-      "summary": "Проверка скорости интернета",
-      "color": "1E3A5F",
-      "hosts": [
-        "speedtest.net"
-      ],
-      "storeID": "612A3FED-ACF5-43BB-A775-937276000792",
-      "desktop": true,
-      "status": "testing",
-      "note": "Закрыто: Россия"
-    },
-    {
-      "id": "snapchat",
-      "name": "Snapchat",
-      "url": "https://www.snapchat.com/spotlight",
-      "category": "Закрыто в некоторых странах",
-      "summary": "Короткие видео. Переписка только в приложении Snapchat",
-      "color": "B8A500",
-      "hosts": [
-        "snapchat.com"
-      ],
-      "storeID": "5C90D832-DD24-4625-A427-E9312585999A",
-      "desktop": false,
-      "status": "limited",
-      "note": "Закрыто: Россия"
+      "note": "Закрыто: Россия",
+      "appStore": 329218549
     },
     {
       "id": "linkedin",
@@ -364,7 +371,8 @@
       "storeID": "B2D652BE-05C7-566B-B8BB-2FFDE95F2CE9",
       "desktop": false,
       "status": "testing",
-      "note": "Закрыто: Россия, Китай"
+      "note": "Закрыто: Россия, Китай",
+      "appStore": 288429040
     },
     {
       "id": "github",
@@ -378,7 +386,8 @@
       ],
       "storeID": "8994133E-8C6E-5118-B911-057219713033",
       "desktop": false,
-      "status": "testing"
+      "status": "testing",
+      "appStore": 1477376905
     },
     {
       "id": "chatgpt",
@@ -394,7 +403,8 @@
       "storeID": "9A593BAD-A943-44A1-B88F-E7E739F7A514",
       "desktop": false,
       "status": "testing",
-      "note": "Сам не обслуживает Россию и Китай"
+      "note": "Сам не обслуживает Россию и Китай",
+      "appStore": 6448311069
     },
     {
       "id": "notion",
@@ -410,7 +420,8 @@
       "storeID": "AADEF98E-B4DE-48DB-8A5C-8636DF248F16",
       "desktop": false,
       "status": "testing",
-      "note": "Сам не обслуживает Россию"
+      "note": "Сам не обслуживает Россию",
+      "appStore": 1232780281
     },
     {
       "id": "canva",
@@ -425,7 +436,8 @@
       "storeID": "1A09BCFE-8CB2-4D5F-B57B-2FB043156D7C",
       "desktop": false,
       "status": "testing",
-      "note": "Сам не обслуживает Россию"
+      "note": "Сам не обслуживает Россию",
+      "appStore": 897446215
     },
     {
       "id": "trello",
@@ -440,7 +452,8 @@
       ],
       "storeID": "C0C43D73-A706-4CE5-A641-EF9B7E315466",
       "desktop": false,
-      "status": "testing"
+      "status": "testing",
+      "appStore": 461504587
     },
     {
       "id": "duolingo",
@@ -454,7 +467,24 @@
       ],
       "storeID": "176E140B-50CB-4C08-99E7-D7551B09C079",
       "desktop": false,
-      "status": "testing"
+      "status": "testing",
+      "appStore": 570060128
+    },
+    {
+      "id": "speedtest",
+      "name": "Speedtest",
+      "url": "https://www.speedtest.net/",
+      "category": "Полезное",
+      "summary": "Проверка скорости интернета",
+      "color": "1E3A5F",
+      "hosts": [
+        "speedtest.net"
+      ],
+      "storeID": "612A3FED-ACF5-43BB-A775-937276000792",
+      "desktop": true,
+      "status": "testing",
+      "note": "Закрыто: Россия",
+      "appStore": 300704847
     },
     {
       "id": "translate",
@@ -468,7 +498,8 @@
       ],
       "storeID": "B4052A1F-53CF-5E69-856B-692B4CF2A2A5",
       "desktop": false,
-      "status": "testing"
+      "status": "testing",
+      "appStore": 414706506
     },
     {
       "id": "wikipedia",
@@ -483,7 +514,8 @@
       "storeID": "025214B8-5313-5CFB-B106-4D16287BE2DD",
       "desktop": false,
       "status": "testing",
-      "note": "Закрыто: Китай"
+      "note": "Закрыто: Китай",
+      "appStore": 324715238
     },
     {
       "id": "pinterest",
@@ -498,7 +530,8 @@
       "storeID": "2C1CC34D-AC41-5475-960D-BA51D6480402",
       "desktop": false,
       "status": "testing",
-      "note": "Закрыто: Китай"
+      "note": "Закрыто: Китай",
+      "appStore": 429047995
     }
   ]
 }

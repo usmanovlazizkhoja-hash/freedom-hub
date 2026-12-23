@@ -5,6 +5,7 @@ struct RootView: View {
     @Environment(Library.self) private var library
     @Environment(Connection.self) private var connection
     @State private var section = Section.home
+    @State private var showsServer = false
 
     enum Section { case home, tabs, history, downloads, settings }
 
@@ -19,12 +20,13 @@ struct RootView: View {
                     .badge(browser.tabs.count)
                 HistoryView().tabItem { Label("История", systemImage: "clock") }.tag(Section.history)
                 DownloadsView().tabItem { Label("Загрузки", systemImage: "arrow.down.circle") }.tag(Section.downloads)
-                SettingsView().tabItem { Label("Настройки", systemImage: "gearshape") }.tag(Section.settings)
+                SettingsView(showsServer: $showsServer).tabItem { Label("Настройки", systemImage: "gearshape") }.tag(Section.settings)
             }
             .accessibilityHidden(browser.isOpen)
             if browser.isOpen, let tab = browser.selected {
                 BrowserView(tab: tab, showHome: { section = .home; browser.isOpen = false },
-                            showTabs: { section = .tabs; browser.isOpen = false })
+                            showTabs: { section = .tabs; browser.isOpen = false },
+                            showServer: { section = .settings; showsServer = true; browser.isOpen = false })
                     .id(tab.id)
                     .transition(.move(edge: .bottom))
                     .zIndex(1)

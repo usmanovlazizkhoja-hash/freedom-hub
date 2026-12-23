@@ -3,7 +3,8 @@ import UIKit
 import WebKit
 
 /// The sites' own icons, taken from the sites themselves like in any browser. They are not part of the app.
-/// While a site gives no icon, its tile shows a letter.
+/// A site that does not open gives no icon: then it is taken from the page of its app in the App Store.
+/// While there is no icon at all, the tile shows a letter.
 @MainActor
 @Observable
 final class Icons {
@@ -32,8 +33,15 @@ final class Icons {
         configuration.timeoutIntervalForRequest = 15
         configuration.timeoutIntervalForResource = 40
         let session = URLSession(configuration: configuration)
+        let store = Task { await Self.storeIcons(wanted.compactMap(\.appStore), session) }
         await withTaskGroup(of: (String, Data?).self) { group in
-            for service in wanted { group.addTask { (service.id, await Self.find(for: service, session)) } }
+            for service in wanted { 
+                group.addTask {
+                    if let own = await Self.find(for: service, session) { return (service.id, own) }
+                    guard let number = service.appStore, let address = await store.value[number] else { return (service.id, nil) }
+                    return (service.id, await Self.best(of: [address], session))
+                }
+            }
             for await (id, data) in group { if let data { keep(data, for: id) } }
         }
         session.finishTasksAndInvalidate()
@@ -75,13 +83,34 @@ final class Icons {
 
     nonisolated private static func find(for service: Service, _ session: URLSession) async -> Data? {
         var page = service.url, html = ""
+        let answer: (Data, URLResponse)
+        // A site that cannot be reached has no icon to offer either.
+        do { answer = try await session.data(from: service.url) } catch { return nil }
         // A site may answer with a sign-in page of another one, for example Instagram with Facebook's.
-        if let (data, response) = try? await session.data(from: service.url), data.count < 4 << 20,
-           let final = response.url, service.owns(final) {
-            html = String(decoding: data, as: UTF8.self)
+        if answer.0.count < 4 << 20, let final = answer.1.url, service.owns(final) {
+            html = String(decoding: answer.0, as: UTF8.self)
             page = final
         }
         return await best(of: candidates(in: html, page: page), session)
+    }
+
+    /// Addresses of the app icons, asked with one request to Apple.
+    nonisolated private static func storeIcons(_ numbers: [Int], _ session: URLSession) async -> [Int: URL] {
+        guard !numbers.isEmpty,
+              let list = URL(string: "https://itunes.apple.com/lookup?id=" + numbers.map(String.init).joined(separator: ",")),
+              let (data, _) = try? await session.data(from: list) else { return [:] }
+        return storeIcons(in: data)
+    }
+
+    nonisolated static func storeIcons(in answer: Data) -> [Int: URL] {
+        struct Answer: Decodable {
+            struct App: Decodable { let trackId: Int?; let artworkUrl512: URL? }
+            let results: [App]
+        }
+        let apps = (try? JSONDecoder().decode(Answer.self, from: answer))?.results ?? []
+        return apps.reduce(into: [:]) { icons, app in
+            if let number = app.trackId, let icon = app.artworkUrl512, icon.scheme == "https" { icons[number] = icon }
+        }
     }
 
     /// The first address that gives a real picture, as a small square PNG.

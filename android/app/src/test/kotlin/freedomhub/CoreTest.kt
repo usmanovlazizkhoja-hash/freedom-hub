@@ -40,7 +40,7 @@ class CoreTest {
         assertTrue(services.size > 10)
         assertEquals(services.size + 1, (services.map { it.storeID } + Service.web.storeID).toSet().size)
         for (service in services) {
-            assertTrue(service.id, service.url.startsWith("https://") && service.owns(service.url))
+            assertTrue(service.id, service.url.startsWith("https://") && service.owns(service.url) && service.isKnown)
         }
     }
 
@@ -160,10 +160,18 @@ class CoreTest {
             "freedomhub://other?host=1.1.1.1&port=443&user=me&key=k", "freedomhub:server")) assertNull(bad, ServerCode.parse(bad))
     }
 
+    @Test fun storeIconsAreRead() {
+        val answer = """{"resultCount":2,"results":[{"trackId":7,"artworkUrl512":"https://a.example/7.jpg"},{"trackId":8,"artworkUrl512":"http://a.example/8.jpg"},{"kind":"other"}]}"""
+        assertEquals(mapOf(7L to "https://a.example/7.jpg"), Icons.storeIcons(answer))
+        assertTrue(Icons.storeIcons("<html>").isEmpty())
+    }
+
     @Test fun errorsBecomeClearMessages() {
         assertEquals(Tab.Problem.NotFound, Tab.problem("net::ERR_NAME_NOT_RESOLVED", false))
         assertEquals(Tab.Problem.NodeUnavailable, Tab.problem("net::ERR_PROXY_CONNECTION_FAILED", true))
         assertEquals(Tab.Problem.Unsafe, Tab.problem("net::ERR_CERT_AUTHORITY_INVALID", false))
+        assertEquals(Tab.Problem.Silent, Tab.problem("net::ERR_CONNECTION_RESET", false))
+        assertEquals(Tab.Problem.NodeUnavailable, Tab.problem("net::ERR_CONNECTION_RESET", true))
         assertEquals(Tab.Problem.NoEncryption, Tab.problem("net::ERR_CLEARTEXT_NOT_PERMITTED", false))
     }
 

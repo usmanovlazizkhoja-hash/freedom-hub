@@ -18,7 +18,7 @@ import javax.net.ssl.SSLSocketFactory
  * A small https client for downloads and for the check of the node. The system one cannot use a node that
  * speaks only over TLS, and must never be allowed to fall back to a direct connection.
  */
-class Http(private val route: Route, private val sockets: () -> SSLSocketFactory = { SSLSocketFactory.getDefault() as SSLSocketFactory }) {
+class Http(private val route: Route, private val silence: Int = 60_000, private val sockets: () -> SSLSocketFactory = { SSLSocketFactory.getDefault() as SSLSocketFactory }) {
 
     class Answer(val url: String, val code: Int, private val headers: List<Pair<String, String>>, val body: InputStream,
                  val length: Long, private val socket: Socket) : Closeable {
@@ -108,7 +108,7 @@ class Http(private val route: Route, private val sockets: () -> SSLSocketFactory
             onSocket(socket)
             try {
                 socket.connect(InetSocketAddress(address, port), 10_000)
-                socket.soTimeout = 60_000
+                socket.soTimeout = silence
                 return socket
             } catch (e: IOException) {
                 socket.close()

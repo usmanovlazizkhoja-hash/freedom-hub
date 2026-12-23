@@ -46,11 +46,11 @@ import freedomhub.core.Connection
 import freedomhub.core.Route
 
 @Composable
-fun SettingsScreen(browser: Browser, connection: Connection, theme: Theme, restart: () -> Unit, setTheme: (Theme) -> Unit) {
-    var node by rememberSaveable { mutableStateOf(false) }
+fun SettingsScreen(browser: Browser, connection: Connection, theme: Theme, restart: () -> Unit,
+                   serverOpen: Boolean, showServer: (Boolean) -> Unit, setTheme: (Theme) -> Unit) {
     var clearing by remember { mutableStateOf(false) }
     var choosing by remember { mutableStateOf(false) }
-    if (node) return ServerScreen(connection, restart) { node = false }
+    if (serverOpen) return ServerScreen(connection, restart) { showServer(false) }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp, 8.dp, 16.dp, 24.dp),
         Arrangement.spacedBy(8.dp)) {
@@ -74,7 +74,7 @@ fun SettingsScreen(browser: Browser, connection: Connection, theme: Theme, resta
                     Connection.NodeState.Failed -> "Не отвечает"
                     else -> "Проверяю"
                 }
-            }) { node = true }
+            }) { showServer(true) }
         }
         Group("Приватность", if (browser.library.saveFailed) "Не удалось сохранить изменения. Проверьте, есть ли на телефоне свободное место." else null,
             LocalSigns.current.bad) {
@@ -83,7 +83,7 @@ fun SettingsScreen(browser: Browser, connection: Connection, theme: Theme, resta
             Fact("История и файлы хранятся только на этом телефоне", Icons.Default.PhoneAndroid)
             TextButton({ clearing = true }, Modifier.padding(horizontal = 4.dp)) { Text("Очистить всё", color = MaterialTheme.colorScheme.error) }
         }
-        Group(null, "Freedom Hub самостоятельное приложение. Оно не связано с Instagram, Facebook, YouTube и другими сервисами из каталога. Значки приложение берёт с самих сайтов, они принадлежат их владельцам.") {
+        Group(null, "Freedom Hub самостоятельное приложение. Оно не связано с Instagram, Facebook, YouTube и другими сервисами из каталога. Значки приложение берёт с самих сайтов и из App Store, они принадлежат их владельцам.") {
             Value("Версия", BuildConfig.VERSION_NAME)
         }
     }
