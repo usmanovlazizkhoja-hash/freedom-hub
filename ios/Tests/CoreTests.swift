@@ -120,6 +120,7 @@ final class CoreTests: XCTestCase {
         XCTAssertTrue(browser.limitReached)
         XCTAssertEqual(browser.tabs.count, Browser.tabLimit)
         browser.close(browser.tabs[0])
+        library.flush()
         XCTAssertEqual(self.browser(self.library()).tabs.count, Browser.tabLimit - 1)
     }
 
