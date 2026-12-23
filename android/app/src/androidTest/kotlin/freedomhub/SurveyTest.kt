@@ -90,6 +90,15 @@ class SurveyTest {
                 .onFailure { println("HUB site ${service.id} failed: $it") }
     }
 
+    /** Pages that may serve better than the present ones. */
+    @Test fun candidates() {
+        for ((name, url) in listOf("twitch" to "https://www.twitch.tv/", "twitch-live" to "https://www.twitch.tv/directory",
+            "snapchat-web" to "https://web.snapchat.com/", "snapchat-spotlight" to "https://www.snapchat.com/spotlight",
+            "spotify" to "https://open.spotify.com/", "soundcloud-song" to "https://soundcloud.com/forss/flickermood",
+            "tiktok-login" to "https://www.tiktok.com/login"))
+            for (desktop in listOf(false, true)) survey(name + if (desktop) "-computer" else "-phone", url, desktop)
+    }
+
     /** What happens when a person presses "play" in Spotify, and what this window can do with protected music. */
     @Test fun spotify() {
         for (desktop in listOf(false, true)) {

@@ -97,12 +97,28 @@ class Tab(val service: Service, url: String, private val browser: Browser, val o
     private var secured: String? = null
     /** The address whose answer became a file. The end of that file is not the business of the page. */
     private var handedOver: String? = null
+    private var failed: String? = null
     /** A window opened by a site that has not shown anything yet. */
     private var isBlank = opener != null
     private var pageFiles: PageFiles? = null
     private var fit: ScriptHandler? = null
+    /** The width of a computer page that is already wholly on the screen. */
+    private var fitted = 0
+    /** The site that may play protected music and films while this tab is open. */
+    private var protectedFor: String? = null
     private val clock = Handler(Looper.getMainLooper())
     private val slow = Runnable { if (view != null && isLoading && problem == null) problem = Problem.Slow }
+
+    /** A page that has become wider keeps its scale, so it is moved away once until its whole width is visible. */
+    private val moveAway = Runnable {
+        val page = view ?: return@Runnable
+        page.evaluateJavascript("document.documentElement.clientWidth") { text ->
+            val width = text.toIntOrNull() ?: 0
+            if (page !== view || width <= fitted) return@evaluateJavascript
+            if (width > page.width / page.resources.displayMetrics.density + 1) page.zoomBy(0.1f)
+            fitted = width
+        }
+    }
 
     // Loading
 
@@ -230,6 +246,7 @@ class Tab(val service: Service, url: String, private val browser: Browser, val o
         question = null
         files?.answer?.invoke(null)
         files = null
+        clock.removeCallbacks(moveAway)
         old.stopLoading()
         old.webChromeClient = null
         old.webViewClient = WebViewClient()
@@ -274,6 +291,7 @@ class Tab(val service: Service, url: String, private val browser: Browser, val o
 
     private fun fail(url: String, problem: Problem) {
         if (Address.isWeb(url)) this.url = url
+        failed = url
         clock.removeCallbacks(slow)
         isLoading = false
         isSecure = false
@@ -286,7 +304,7 @@ class Tab(val service: Service, url: String, private val browser: Browser, val o
         val page = Address.host(url)
         handedOver = address
         // The news of the file's end may even come first.
-        if (url == address) problem = null
+        if (failed == address) problem = null
         when (address.substringBefore(':')) {
             "https" -> {
                 val cookies = Profiles.of(service).cookieManager
@@ -366,6 +384,9 @@ class Tab(val service: Service, url: String, private val browser: Browser, val o
 
         override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
             if (view !== this@Tab.view) return
+            fitted = 0
+            clock.removeCallbacks(moveAway)
+            if (isDesktop) repeat(30) { clock.postDelayed(moveAway, (it + 1) * 500L) }
             // The engine shows its own page after a failure. It must not hide our message.
             isLoading = problem == null || problem == Problem.Slow
             sync(view)
@@ -450,11 +471,19 @@ class Tab(val service: Service, url: String, private val browser: Browser, val o
         override fun onPermissionRequest(request: PermissionRequest) {
             val camera = PermissionRequest.RESOURCE_VIDEO_CAPTURE in request.resources
             val sound = PermissionRequest.RESOURCE_AUDIO_CAPTURE in request.resources
+            // A player asks again for every song. One answer is enough.
+            if (PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID in request.resources && request.origin.toString() == protectedFor)
+                return request.grant(arrayOf(PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID))
             if (PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID in request.resources && request.origin.scheme == "https" && question == null) {
                 question = Question("Разрешить защищённую музыку и видео?",
                     "Просит сайт ${request.origin.host}. Без этого музыка и фильмы на нём не играют. Сайт получит номер этого телефона для защиты от копирования.",
                     "Разрешить") { yes ->
-                    if (yes) request.grant(arrayOf(PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID)) else request.deny()
+                    if (yes) {
+                        protectedFor = request.origin.toString()
+                        request.grant(arrayOf(PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID))
+                    } else {
+                        request.deny()
+                    }
                 }
                 return
             }
