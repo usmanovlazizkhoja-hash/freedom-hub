@@ -17,7 +17,7 @@ import java.util.concurrent.Executors
  * The sites' own icons, taken from the sites themselves like in any browser. They are not part of the app.
  * While a site gives no icon, its tile shows a letter.
  */
-class Icons(private val route: Route, private val folder: File) {
+class Icons(private val route: Route, private val folder: File, private val agent: String = "") {
     private val pictures = mutableStateMapOf<String, Bitmap>()
     private val http = Http(route)
     private val workers = Executors.newFixedThreadPool(4)
@@ -79,7 +79,7 @@ class Icons(private val route: Route, private val folder: File) {
     }
 
     private fun read(address: String, limit: Int): Pair<String, ByteArray>? = try {
-        http.get(address).use { answer ->
+        http.get(address) { if (agent.isEmpty()) emptyMap() else mapOf("User-Agent" to agent) }.use { answer ->
             if (answer.code != 200) return null
             val data = ByteArrayOutputStream()
             val buffer = ByteArray(1 shl 14)

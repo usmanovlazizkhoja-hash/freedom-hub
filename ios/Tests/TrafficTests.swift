@@ -112,13 +112,19 @@ final class TrafficTests: XCTestCase {
     func testVideoCallsCannotGoAroundNode() async throws {
         let ask = """
             const frame = document.body.appendChild(document.createElement('iframe'))
-            return typeof RTCPeerConnection + ' ' + typeof frame.contentWindow.RTCPeerConnection
+            const popup = document.createElement('iframe')
+            popup.srcdoc = '<p>x'
+            document.body.appendChild(popup)
+            const early = typeof popup.contentWindow.RTCPeerConnection
+            await new Promise((done) => setTimeout(done, 1000))
+            return [typeof RTCPeerConnection, typeof frame.contentWindow.RTCPeerConnection, early,
+                typeof popup.contentWindow.RTCPeerConnection].join(' ') + (window.WebTransport ? ' transport' : '')
             """
         let direct = browser(.direct), hidden = browser(node)
         let open1 = try await visit(page("site"), direct), open2 = try await visit(page("hidden"), hidden)
         let allowed = try await script(ask, open1), blocked = try await script(ask, open2)
-        XCTAssertEqual(allowed, "function function")
-        XCTAssertEqual(blocked, "undefined undefined")
+        XCTAssertTrue(allowed.hasPrefix("function function function function"), allowed)
+        XCTAssertEqual(blocked, "undefined undefined undefined undefined")
 
         // Why this is needed: the same store and node, only without our switch.
         let configuration = WKWebViewConfiguration()
@@ -213,7 +219,7 @@ final class TrafficTests: XCTestCase {
         defer { window.isHidden = true }
         tab.toggleDesktop()
         defer { print("wide page: zoom", view.scrollView.zoomScale, view.scrollView.minimumZoomScale, view.scrollView.contentSize) }
-        try await waitUntil("the whole width") {
+        func isWhole() async -> Bool {
             // "full" is 100vw wide, as the pages of WhatsApp are.
             let width = try? await script("""
                 const root = document.documentElement
@@ -229,6 +235,16 @@ final class TrafficTests: XCTestCase {
             // The page knows its new width a moment before the screen does.
             return width == "true" && view.scrollView.contentSize.width <= window.bounds.width + 1
         }
+        try await waitUntil("the whole width") { await isWhole() }
+
+        // A window opened by the page has its own scripts. The page must keep its own too.
+        view.configuration.preferences.javaScriptCanOpenWindowsAutomatically = true
+        _ = try await view.evaluateJavaScript("void open('/window')")
+        try await waitUntil("window") { browser.tabs.count == 2 && browser.selected?.title == "Hub test" }
+        browser.close(try XCTUnwrap(browser.selected))
+        tab.open(page("site", "/wide?again"))
+        try await waitUntil("the second page") { !tab.isLoading && tab.title == "Wide" }
+        try await waitUntil("the whole width after a window") { await isWhole() }
         browser.closeAll()
     }
 

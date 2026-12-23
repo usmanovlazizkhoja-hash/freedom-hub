@@ -95,8 +95,6 @@ class Tab(val service: Service, url: String, private val browser: Browser, val o
     private var leaveFullscreen: WebChromeClient.CustomViewCallback? = null
     /** The last http address that was replaced with https, to notice a site that keeps sending us back. */
     private var secured: String? = null
-    /** The address that failed. Its own error page must not hide our message. */
-    private var failed: String? = null
     /** The address whose answer became a file. The end of that file is not the business of the page. */
     private var handedOver: String? = null
     /** A window opened by a site that has not shown anything yet. */
@@ -148,7 +146,6 @@ class Tab(val service: Service, url: String, private val browser: Browser, val o
     fun start() {
         if (view != null) return
         problem = null
-        failed = null
         wake()?.let {
             began()
             it.loadUrl(url)
@@ -168,7 +165,6 @@ class Tab(val service: Service, url: String, private val browser: Browser, val o
     fun open(url: String) {
         this.url = url
         problem = null
-        failed = null
         secured = null
         wake()?.let {
             began()
@@ -190,13 +186,11 @@ class Tab(val service: Service, url: String, private val browser: Browser, val o
 
     fun back() {
         problem = null
-        failed = null
         view?.goBack()
     }
 
     fun forward() {
         problem = null
-        failed = null
         view?.goForward()
     }
 
@@ -280,7 +274,6 @@ class Tab(val service: Service, url: String, private val browser: Browser, val o
 
     private fun fail(url: String, problem: Problem) {
         if (Address.isWeb(url)) this.url = url
-        failed = url
         clock.removeCallbacks(slow)
         isLoading = false
         isSecure = false
@@ -350,7 +343,6 @@ class Tab(val service: Service, url: String, private val browser: Browser, val o
                 Decision.Open -> {
                     if (request.isForMainFrame) {
                         problem = null
-                        failed = null
                         began()
                     }
                     false
@@ -372,11 +364,8 @@ class Tab(val service: Service, url: String, private val browser: Browser, val o
 
         override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
             if (view !== this@Tab.view) return
-            if (failed != null && failed != url && Address.secured(failed!!) != url) {
-                failed = null
-                problem = null
-            }
-            isLoading = failed == null
+            // The engine shows its own page after a failure. It must not hide our message.
+            isLoading = problem == null || problem == Problem.Slow
             sync(view)
         }
 
@@ -510,18 +499,26 @@ class Tab(val service: Service, url: String, private val browser: Browser, val o
         /** Pages made for a computer are often wider than a phone. This makes the whole width visible. */
         private val FIT = """
             if (window === top) addEventListener("DOMContentLoaded", () => {
-                let meta = document.querySelector("meta[name=viewport]")
-                if (!meta) {
-                    meta = document.createElement("meta")
-                    meta.name = "viewport"
-                    document.head.append(meta)
-                }
-                let soon = 0
+                let soon = 0, changes = 0
                 const check = () => {
                     soon = 0
-                    const wide = Math.max(document.documentElement.scrollWidth, document.body ? document.body.scrollWidth : 0)
+                    if (!document.body || changes > 3) return
+                    // Some pages cut what does not fit, so the big blocks are measured too.
+                    let wide = Math.max(document.documentElement.scrollWidth, document.body.scrollWidth), level = [document.body]
+                    for (let depth = 0; depth < 8 && level.length && level.length < 200; depth++) {
+                        for (const block of level) wide = Math.max(wide, block.getBoundingClientRect().width)
+                        level = level.flatMap((block) => [...block.children])
+                    }
                     const now = document.documentElement.clientWidth
-                    if (wide > now + 1 && now < 1280) meta.content = "width=" + Math.min(wide, 1280)
+                    if (wide <= now + 1 || now >= 1280) return
+                    changes++
+                    let metas = [...document.querySelectorAll("meta[name=viewport]")]
+                    if (!metas.length) {
+                        metas = [document.createElement("meta")]
+                        metas[0].name = "viewport"
+                        document.head.append(metas[0])
+                    }
+                    for (const meta of metas) meta.content = "width=" + Math.min(Math.ceil(wide), 1280)
                 }
                 const later = () => { soon = soon || setTimeout(check, 300) }
                 new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true })
@@ -545,6 +542,8 @@ class Tab(val service: Service, url: String, private val browser: Browser, val o
                 error.startsWith("ERR_CONNECTION") || error.endsWith("TIMED_OUT") || error == "ERR_EMPTY_RESPONSE" ||
                     error == "ERR_ADDRESS_UNREACHABLE" || error == "ERR_NETWORK_CHANGED" ->
                     if (usesNode) Problem.NodeUnavailable else Problem.Other("Сайт не отвечает. Попробуйте ещё раз немного позже.")
+                error == "ERR_HTTP_RESPONSE_CODE_FAILURE" ->
+                    Problem.Other("Сайт ответил отказом. Он может быть перегружен или не пускать без входа. Попробуйте позже.")
                 else -> Problem.Other("Попробуйте ещё раз. Причина: $error.")
             }
         }

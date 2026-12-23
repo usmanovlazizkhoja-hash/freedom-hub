@@ -59,6 +59,8 @@ jobs:
         if: always()
         env:
           ONLY: ${{ inputs.only }}
+          SURVEY: ${{ contains(inputs.only, 'SurveyTest') && 'yes' || 'no' }}
+          TESTS_LIMIT: ${{ contains(inputs.only, 'SurveyTest') && '1900' || '700' }}
         run: ./emulator-test.sh "system-images;android-36;google_apis;x86_64" full
       - name: Traffic record
         if: always() && !inputs.only
@@ -73,7 +75,8 @@ jobs:
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ contains(inputs.only, 'SurveyTest') && 'android-survey' || 'android-screens' }}
         run: |
           mkdir -p shots && zip -qr shots.zip shots
-          gh release delete android-screens --yes --cleanup-tag || true
-          gh release create android-screens shots.zip --prerelease --title "Android screens" --notes "${GITHUB_SHA::7}"
+          gh release delete $TAG --yes --cleanup-tag || true
+          gh release create $TAG shots.zip --prerelease --title "Android screens" --notes "${GITHUB_SHA::7}"

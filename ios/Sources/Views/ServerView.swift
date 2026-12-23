@@ -63,8 +63,13 @@ private struct SaveFailed: View {
 
 /// The route is chosen when the app starts, and iOS lets an app only close itself, not start again.
 private struct CloseButton: View {
+    @Environment(Library.self) private var library
+
     var body: some View {
-        Button("Закрыть Freedom Hub") { exit(0) }
+        Button("Закрыть Freedom Hub") {
+            library.flush()
+            exit(0)
+        }
     }
 }
 
@@ -72,6 +77,7 @@ private struct CloseButton: View {
 struct ConnectView: View {
     let code: ServerCode
     @Environment(Connection.self) private var connection
+    @Environment(Library.self) private var library
     @Environment(\.dismiss) private var dismiss
     @State private var step = Step.asking
 
@@ -87,7 +93,10 @@ struct ConnectView: View {
             Text(text).foregroundStyle(Color(.quiet))
             Spacer(minLength: 0)
             if step == .connected {
-                Button { exit(0) } label: { Text("Закрыть Freedom Hub").frame(maxWidth: .infinity) }
+                Button {
+                    library.flush()
+                    exit(0)
+                } label: { Text("Закрыть Freedom Hub").frame(maxWidth: .infinity) }
                     .buttonStyle(.borderedProminent)
                 Button("Позже") { dismiss() }
             } else {

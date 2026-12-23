@@ -53,6 +53,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -83,9 +84,11 @@ fun HomeScreen(browser: Browser, connection: Connection) {
     var adding by rememberSaveable { mutableStateOf(false) }
     var clearing by remember { mutableStateOf<Service?>(null) }
     var removing by remember { mutableStateOf<Service?>(null) }
+    val focus = LocalFocusManager.current
     val go = {
         Address.page(query)?.let {
             query = ""
+            focus.clearFocus() // otherwise the keyboard stays over the site
             browser.open(it)
         }
         Unit

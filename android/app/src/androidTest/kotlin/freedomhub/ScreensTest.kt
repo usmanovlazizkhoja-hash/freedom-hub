@@ -41,8 +41,12 @@ class ScreensTest {
         Configurator.getInstance().waitForIdleTimeout = 1000 // a site that moves is never idle
         device.setOrientationNatural()
         device.pressHome()
-        runner.targetContext.run {
-            startActivity(packageManager.getLaunchIntentForPackage(app)!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK))
+        // The home screen of a slow phone may come up after the app and cover it.
+        for (attempt in 1..3) {
+            runner.targetContext.run {
+                startActivity(packageManager.getLaunchIntentForPackage(app)!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+            if (device.wait(Until.hasObject(By.res("search")), 20_000)) break
         }
         find(By.res("search"))
     }

@@ -84,6 +84,8 @@ final class Tab: NSObject, Identifiable {
             problem = .routeBlocked
             return nil
         }
+        // A window comes with the script settings of its opener. Its own scripts must not replace those.
+        configuration?.userContentController = WKUserContentController()
         let configuration = configuration ?? {
             let new = WKWebViewConfiguration()
             new.websiteDataStore = store

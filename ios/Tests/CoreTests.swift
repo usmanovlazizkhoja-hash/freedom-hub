@@ -63,6 +63,7 @@ final class CoreTests: XCTestCase {
         first.toggleFavorite(own)
         first.moveFavorite(own, by: -1)
         first.record(title: "A", url: URL(string: "https://example.com/1")!, service: own)
+        first.flush()
         XCTAssertFalse(first.saveFailed)
 
         let second = library()

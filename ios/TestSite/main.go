@@ -61,7 +61,7 @@ p.textContent = "Visit " + a + " and " + b</script>`)
 	mux.HandleFunc("/wide", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		io.WriteString(w, `<!doctype html><title>Wide</title><meta name=viewport content="width=device-width, initial-scale=1">
-<style>body{margin:0;overflow:hidden}</style><p id=p style="min-width:700px">Wide page`)
+<style>body{margin:0;overflow:hidden}</style><div style="width:100vw;overflow:hidden"><p id=p style="min-width:700px">Wide page</div>`)
 	})
 	mux.HandleFunc("/icon", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")

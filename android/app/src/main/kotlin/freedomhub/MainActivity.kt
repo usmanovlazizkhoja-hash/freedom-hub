@@ -35,7 +35,9 @@ class MainActivity : ComponentActivity() {
         val settings = getSharedPreferences("view", Context.MODE_PRIVATE)
         var theme by mutableStateOf(
             Theme.entries.firstOrNull { it.name == settings.getString("theme", null) } ?: Theme.Dark)
-        val library = Library(Service.catalog(assets.open("catalog.json").reader().readText()), File(filesDir, "library.json"))
+        val library = Library(Service.catalog(assets.open("catalog.json").reader().readText()), File(filesDir, "library.json")) {
+            window.decorView.postDelayed(it, 1000)
+        }
         browser = Browser(this, library, Downloads(applicationContext, connection.route), connection.route)
         connection.check()
         if (savedInstanceState == null) offerServer(intent)
@@ -76,6 +78,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         browser.pause()
+        browser.library.flush()
         super.onStop()
     }
 
@@ -92,6 +95,7 @@ class MainActivity : ComponentActivity() {
     /** A new route works only in a new process: nothing may keep a connection on the old one. */
     private fun restart() {
         browser.pause()
+        browser.library.flush()
         startActivity(Intent.makeRestartActivityTask(componentName))
         Runtime.getRuntime().exit(0)
     }

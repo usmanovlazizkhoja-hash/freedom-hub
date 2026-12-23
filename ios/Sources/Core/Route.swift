@@ -71,9 +71,48 @@ extension Route {
     /// Video calls send packets around any proxy and show the real address to the other side,
     /// so with a node they are switched off. Pages see a browser without calls.
     static let callsOff = """
-        for (const name of ["RTCPeerConnection", "webkitRTCPeerConnection", "RTCDataChannel"]) {
-            try { Object.defineProperty(window, name, { value: undefined, writable: false, configurable: false }) } catch {}
-        }
+        (() => {
+            const names = ["RTCPeerConnection", "webkitRTCPeerConnection", "RTCDataChannel", "WebTransport"]
+            const done = new WeakSet()
+            // An empty frame inside a page gets no script of its own, so its parent cleans it before anyone can use it.
+            const clean = (view) => {
+                try {
+                    if (!view || done.has(view.document)) return
+                    done.add(view.document)
+                } catch { return } // a frame of another site has run this script itself
+                for (const name of names) {
+                    try { Object.defineProperty(view, name, { value: undefined, writable: false, configurable: false }) } catch {}
+                }
+                const sweep = () => { for (let i = 0; i < view.length; i++) clean(view[i]) }
+                const wrap = (owner, name, kind, after) => {
+                    const about = owner && Object.getOwnPropertyDescriptor(owner, name)
+                    if (!about || !about[kind]) return
+                    about[kind] = new Proxy(about[kind], { apply: (target, self, values) => after(Reflect.apply(target, self, values)) })
+                    Object.defineProperty(owner, name, about)
+                }
+                const swept = (answer) => { sweep(); return answer }
+                const window = (answer) => { clean(answer); return answer }
+                const page = (answer) => { clean(answer && answer.defaultView); return answer }
+                for (const name of ["appendChild", "insertBefore", "replaceChild"]) wrap(view.Node.prototype, name, "value", swept)
+                for (const type of [view.Element, view.Document, view.DocumentFragment, view.CharacterData])
+                    for (const name of ["append", "prepend", "before", "after", "replaceWith", "replaceChildren", "moveBefore",
+                        "insertAdjacentElement", "insertAdjacentHTML", "setHTML", "setHTMLUnsafe", "write", "writeln"]) wrap(type.prototype, name, "value", swept)
+                for (const type of [view.Element, view.ShadowRoot])
+                    for (const name of ["innerHTML", "outerHTML"]) wrap(type.prototype, name, "set", swept)
+                wrap(view.Range.prototype, "insertNode", "value", swept)
+                wrap(view.Range.prototype, "surroundContents", "value", swept)
+                wrap(view.Document.prototype, "execCommand", "value", swept)
+                for (const type of [view.HTMLIFrameElement, view.HTMLFrameElement, view.HTMLObjectElement]) {
+                    wrap(type.prototype, "contentWindow", "get", window)
+                    wrap(type.prototype, "contentDocument", "get", page)
+                }
+                wrap(view.HTMLIFrameElement.prototype, "getSVGDocument", "value", page)
+                wrap(view, "open", "value", window)
+                new view.MutationObserver(sweep).observe(view.document, { childList: true, subtree: true })
+                sweep()
+            }
+            clean(window)
+        })()
         """
 }
 

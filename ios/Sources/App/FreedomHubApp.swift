@@ -31,6 +31,10 @@ struct FreedomHubApp: App {
                 .task(id: library.services.count) { await browser.icons.refresh(library.services) }
                 .onReceive(NotificationCenter.default.publisher(
                     for: UIApplication.didReceiveMemoryWarningNotification)) { _ in browser.freeMemory() }
+                .onReceive(NotificationCenter.default.publisher(
+                    for: UIApplication.willResignActiveNotification)) { _ in library.flush() }
+                .onReceive(NotificationCenter.default.publisher(
+                    for: UIApplication.willTerminateNotification)) { _ in library.flush() }
         }
     }
 }

@@ -41,7 +41,7 @@ if [ "$2" = full ]; then
   # ONLY names the tests to run, for example "TrafficTest#downloadsFinishCancelAndFail ScreensTest".
   for TESTS in ${ONLY:-TrafficTest ScreensTest}; do
     adb logcat -c || true
-    LIMIT=700 adb shell am instrument -w -r -e hubKey "$KEY" -e class freedomhub.$TESTS \
+    LIMIT=${TESTS_LIMIT:-700} adb shell am instrument -w -r -e survey "${SURVEY:-no}" -e hubKey "$KEY" -e class freedomhub.$TESTS \
       $APP.test/androidx.test.runner.AndroidJUnitRunner > tests.log || echo "$TESTS: stopped by the time limit"
     grep -vE "^INSTRUMENTATION_STATUS: (id|numtests|current|class|stream)=|^$" tests.log | head -300 || true
     grep -q "^OK (" tests.log || RESULT=1

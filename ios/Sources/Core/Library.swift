@@ -38,6 +38,7 @@ final class Library {
     private let file: URL
     /// Set when the last save failed, so that the person is not left thinking it worked.
     private(set) var saveFailed = false
+    @ObservationIgnored private var waiting: Task<Void, Never>?
 
     init(catalog: [Service] = Catalog.bundled().services, file: URL? = nil) {
         self.catalog = catalog
@@ -126,7 +127,7 @@ final class Library {
             content.history.insert(Visit(title: title, url: url, serviceID: service.id, date: date), at: 0)
             if content.history.count > Self.historyLimit { content.history.removeLast() }
         }
-        save()
+        saveSoon()
     }
 
     func removeVisits(_ ids: Set<UUID>) {
@@ -142,10 +143,25 @@ final class Library {
     func saveTabs(_ tabs: [SavedTab]) {
         guard tabs != content.tabs else { return }
         content.tabs = tabs
-        save()
+        saveSoon()
     }
 
+    /// Pages may change their address several times a second, so such changes are written together.
+    private func saveSoon() {
+        guard waiting == nil else { return }
+        waiting = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled else { return }
+            self?.flush()
+        }
+    }
+
+    /// Writes what is still waiting, for example before the app leaves the screen.
+    func flush() { if waiting != nil { save() } }
+
     private func save() {
+        waiting?.cancel()
+        waiting = nil
         do {
             try FileManager.default.createDirectory(
                 at: file.deletingLastPathComponent(), withIntermediateDirectories: true)

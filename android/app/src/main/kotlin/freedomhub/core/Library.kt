@@ -19,7 +19,11 @@ data class SavedTab(val serviceID: String, val url: String)
  * Everything the app remembers by itself: favourites, own sites, history and open tabs.
  * It stays in one file inside the app. Used only from the main thread.
  */
-class Library(val catalog: List<Service>, private val file: File) {
+class Library(
+    val catalog: List<Service>, private val file: File,
+    /** Runs its action a moment later. By default there is no wait. */
+    private val later: (Runnable) -> Unit = { it.run() },
+) {
     private data class Content(
         val favorites: List<String> = listOf("instagram", "facebook", "youtube", "tiktok", "telegram"),
         val own: List<Service> = emptyList(),
@@ -30,6 +34,7 @@ class Library(val catalog: List<Service>, private val file: File) {
     )
 
     private var content by mutableStateOf(load())
+    private var isWaiting = false
 
     /** Set when the last save failed, so that the person is not left thinking it worked. */
     var saveFailed by mutableStateOf(false)
@@ -82,7 +87,7 @@ class Library(val catalog: List<Service>, private val file: File) {
         } else {
             (listOf(Visit(UUID.randomUUID().toString(), name, url, service.id, time)) + content.history).take(HISTORY_LIMIT)
         }
-        change { copy(history = visits) }
+        change(soon = true) { copy(history = visits) }
     }
 
     fun removeVisit(id: String) = change { copy(history = history.filter { it.id != id }) }
@@ -90,11 +95,23 @@ class Library(val catalog: List<Service>, private val file: File) {
     fun clearHistory() = change { copy(history = emptyList()) }
 
     fun saveTabs(tabs: List<SavedTab>) {
-        if (tabs != content.tabs) change { copy(tabs = tabs) }
+        if (tabs != content.tabs) change(soon = true) { copy(tabs = tabs) }
     }
 
-    private fun change(edit: Content.() -> Content) {
+    /** Pages may change their address several times a second, so such changes are written together. */
+    private fun change(soon: Boolean = false, edit: Content.() -> Content) {
         content = content.edit()
+        if (!soon) return save()
+        if (isWaiting) return
+        isWaiting = true
+        later { flush() }
+    }
+
+    /** Writes what is still waiting, for example before the app leaves the screen. */
+    fun flush() { if (isWaiting) save() }
+
+    private fun save() {
+        isWaiting = false
         saveFailed = try {
             write(content)
             false

@@ -1,6 +1,7 @@
 package freedomhub.core
 
 import android.content.Context
+import android.webkit.WebSettings
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -10,7 +11,7 @@ import java.io.File
 /** All open tabs. Used only from the main thread. */
 class Browser(
     val context: Context, val library: Library, val downloads: Downloads, val route: Route,
-    val icons: Icons = Icons(route, File(context.cacheDir, "site-icons")),
+    val icons: Icons = Icons(route, File(context.cacheDir, "site-icons"), WebSettings.getDefaultUserAgent(context)),
 ) {
     private val list = mutableStateListOf<Tab>()
     val tabs: List<Tab> get() = list

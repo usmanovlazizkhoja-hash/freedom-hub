@@ -16,7 +16,7 @@ final class CatalogueTests: XCTestCase {
         const seen = (e) => { const r = e.getBoundingClientRect(); return r.width > 20 && r.height > 8 && r.bottom > 0 && r.top < innerHeight }
         const asks = [...document.querySelectorAll('a, button, [role=button], [role=dialog]')].filter((e) => {
             const link = e.href || '', text = e.innerText || ''
-            return seen(e) && (/apps\\.apple\\.com|itunes\\.apple|onelink|app\\.link|smart\\.link/.test(link) ||
+            return seen(e) && (/apps\\.apple\\.com|itunes\\.apple|onelink|app\\.link|smart\\.link|^itms/.test(link) ||
                 (text.length < 200 && /\\b(open|get|use|install|download|continue|switch)\\b.{0,20}\\bapp\\b|^install$|^get app$|app store/i.test(text)))
         }).map((e) => (e.innerText || e.getAttribute('aria-label') || 'picture').trim().replace(/\\s+/g, ' ').slice(0, 60))
         return JSON.stringify({title: document.title.slice(0, 60), url: location.href.slice(0, 120), width: document.documentElement.scrollWidth,
