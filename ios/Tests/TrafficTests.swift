@@ -3,6 +3,9 @@ import WebKit
 import XCTest
 @testable import FreedomHub
 
+/// SwiftUI has a `Tab` too.
+private typealias Tab = FreedomHub.Tab
+
 /// Checks with our own test site (ios/TestSite) and test nodes, see .github/workflows/ios.yml.
 /// "hidden" and "hidden6" can be found only by the node: the phone itself cannot look them up.
 @MainActor
