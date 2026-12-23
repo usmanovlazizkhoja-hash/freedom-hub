@@ -141,6 +141,21 @@
       "note": "Закрыто: Узбекистан, Индия, Иран"
     },
     {
+      "id": "capcut",
+      "name": "CapCut",
+      "url": "https://www.capcut.com/",
+      "category": "Видео и музыка",
+      "summary": "Шаблоны и проекты. Монтировать на телефоне лучше в приложении CapCut",
+      "color": "475569",
+      "hosts": [
+        "capcut.com"
+      ],
+      "storeID": "1164C078-6FB5-46EC-B94E-B6E866F20804",
+      "desktop": false,
+      "status": "limited",
+      "note": "Закрыто: Индия"
+    },
+    {
       "id": "twitch",
       "name": "Twitch",
       "url": "https://m.twitch.tv/",
