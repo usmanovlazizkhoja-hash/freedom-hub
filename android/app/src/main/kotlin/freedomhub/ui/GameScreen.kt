@@ -72,6 +72,8 @@ fun GameScreen(close: () -> Unit) {
             settings.domStorageEnabled = true
             settings.allowFileAccess = false
             settings.allowContentAccess = false
+            // Without these the page takes its own height for the height of the screen.
+            layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             loadDataWithBaseURL(place.url, context.assets.open("enot.html").reader().use { it.readText() }, "text/html", "utf-8", null)
         }
     }

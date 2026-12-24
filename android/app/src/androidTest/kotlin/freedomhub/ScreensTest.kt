@@ -86,7 +86,8 @@ class ScreensTest {
         device.pressBack()
         find(By.text("Главная")).click()
         for ((index, id) in listOf("instagram", "facebook", "whatsapp").withIndex()) {
-            find(By.res("open-$id"), 5).let { it.click() }
+            if (!device.wait(Until.hasObject(By.res("open-$id")), 5000)) device.run { swipe(displayWidth / 2, displayHeight * 2 / 3, displayWidth / 2, displayHeight / 3, 30) }
+            find(By.res("open-$id"), 5).click()
             find(By.res("browser-home"))
             Thread.sleep(15_000)
             picture("${index + 6}-$id")
