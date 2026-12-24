@@ -62,7 +62,7 @@ enum class Game(val id: String, val title: String, val summary: String, val sign
         settings.allowContentAccess = false
         // Without these the page takes its own height for the height of the screen.
         layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-        loadDataWithBaseURL(place.url, context.assets.open("$id.html").reader().use { it.readText() }, "text/html", "utf-8", null)
+        loadDataWithBaseURL(place.url, context.assets.open("${place.id}.html").reader().use { it.readText() }, "text/html", "utf-8", null)
     }
 }
 
