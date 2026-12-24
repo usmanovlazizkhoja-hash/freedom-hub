@@ -43,6 +43,20 @@ final class ScreensTests: XCTestCase {
         app.buttons["Закрыть все"].tap()
     }
 
+    func testGame() {
+        app.launch()
+        let card = app.buttons["open-game"]
+        XCTAssertTrue(card.waitForExistence(timeout: 20))
+        card.tap()
+        let play = app.webViews.buttons["Играть"]
+        XCTAssertTrue(play.waitForExistence(timeout: 30))
+        play.tap()
+        sleep(2)
+        picture("8-game")
+        app.buttons["close-game"].tap()
+        XCTAssertTrue(card.waitForExistence(timeout: 10))
+    }
+
     func testMainPath() {
         app.launch()
         XCTAssertTrue(app.buttons["open-instagram"].waitForExistence(timeout: 20))

@@ -50,6 +50,7 @@ enum class Section(val title: String, val icon: ImageVector) {
 @Composable
 fun Root(browser: Browser, connection: Connection, theme: Theme, restart: () -> Unit, setTheme: (Theme) -> Unit) {
     var section by rememberSaveable { mutableStateOf(Section.Home) }
+    var playing by rememberSaveable { mutableStateOf(false) }
     var serverOpen by rememberSaveable { mutableStateOf(false) }
     fun show(next: Section) {
         section = next
@@ -63,7 +64,7 @@ fun Root(browser: Browser, connection: Connection, theme: Theme, restart: () -> 
                 Modifier.systemBarsPadding())
             return@Box
         }
-        val covered = browser.isOpen && browser.selected != null
+        val covered = playing || browser.isOpen && browser.selected != null
         Scaffold(
             // Under an open site the rest of the app must not be read aloud.
             modifier = if (covered) Modifier.clearAndSetSemantics {} else Modifier,
@@ -86,7 +87,7 @@ fun Root(browser: Browser, connection: Connection, theme: Theme, restart: () -> 
             Box(Modifier.padding(space)) {
                 BackHandler(section != Section.Home && !covered) { section = Section.Home }
                 when (section) {
-                    Section.Home -> HomeScreen(browser, connection)
+                    Section.Home -> HomeScreen(browser, connection) { playing = true }
                     Section.Tabs -> TabsScreen(browser) { section = Section.Home }
                     Section.History -> HistoryScreen(browser)
                     Section.Downloads -> DownloadsScreen(browser.downloads)
@@ -94,12 +95,13 @@ fun Root(browser: Browser, connection: Connection, theme: Theme, restart: () -> 
                 }
             }
         }
-        AnimatedVisibility(covered, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
+        AnimatedVisibility(browser.isOpen && browser.selected != null, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
             browser.selected?.let { tab ->
                 key(tab.id) { BrowserScreen(browser, tab, home = { show(Section.Home) }, tabs = { show(Section.Tabs) },
                     server = { serverOpen = true; show(Section.Settings) }) }
             }
         }
+        if (playing) GameScreen { playing = false }
         connection.offered?.let { code -> ConnectDialog(connection, code, restart) { connection.offered = null } }
         if (browser.limitReached) {
             val close = { browser.limitReached = false }

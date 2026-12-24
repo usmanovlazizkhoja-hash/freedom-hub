@@ -36,6 +36,9 @@ class CoreTest {
 
     @Test fun catalogIsValidAndTheSameAsOnIPhone() {
         assertEquals(File("../../ios/Sources/Resources/catalog.json").readText(), catalog)
+        val game = File("src/main/assets/enot.html").readText()
+        assertEquals(File("../../ios/Sources/Resources/enot.html").readText(), game)
+        assertTrue("default-src 'none'" in game)
         val services = Service.catalog(catalog)
         assertTrue(services.size > 10)
         assertEquals(services.size + 1, (services.map { it.storeID } + Service.web.storeID).toSet().size)

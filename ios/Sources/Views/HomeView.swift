@@ -19,7 +19,7 @@ struct HomeView: View {
                 VStack(alignment: .leading, spacing: 24) {
                     ConnectionBanner()
                     searchField
-                    if isFiltering { results } else { favorites; catalog }
+                    if isFiltering { results } else { favorites; games; catalog }
                 }
                 .padding(16)
                 .frame(maxWidth: 900)
@@ -113,6 +113,13 @@ struct HomeView: View {
                     }
                 }
             }
+        }
+    }
+
+    private var games: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            heading("Игры")
+            GameCard()
         }
     }
 
