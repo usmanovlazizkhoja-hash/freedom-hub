@@ -51,13 +51,15 @@ class ScreensTest {
         find(By.res("search"))
     }
 
-    @Test fun game() {
-        find(By.res("open-game")).click()
-        find(By.text("Играть")).click()
-        Thread.sleep(3000)
-        picture("13-game")
-        find(By.res("close-game")).click()
-        find(By.res("open-game"))
+    @Test fun games() {
+        for (id in listOf("enot", "cover")) {
+            find(By.res("open-$id")).click()
+            find(By.text("Играть")).click()
+            Thread.sleep(3000)
+            picture("13-game-$id")
+            find(By.res("close-game")).click()
+            find(By.res("open-$id"))
+        }
     }
 
     @Test fun mainPath() {

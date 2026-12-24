@@ -1,6 +1,6 @@
-"""Puts a version of the game into both apps: python3 game/pack.py Enot.html
+"""Puts a version of a game into both apps: python3 game/pack.py Enot.html enot, or Pod-prikrytiem.html cover
 
-The game may not touch the network at all: with the person's server switched on nothing may load directly.
+A game may not touch the network at all: with the person's server switched on nothing may load directly.
 So its fonts (both under the SIL Open Font License) are placed inside, and the page forbids itself everything else.
 Needs: pip install fonttools brotli
 """
@@ -33,6 +33,6 @@ page = page.replace(link[0], f"<style>{styles}</style>")
 page = re.sub(r'<link rel="preconnect"[^>]*>\s*', "", page)
 page = page.replace("<head>", f'<head>\n<meta http-equiv="Content-Security-Policy" content="{rules}">', 1)
 assert "Content-Security-Policy" in page and not re.search(r'(?:src|href)="http|url\(http', page)
-for place in ("ios/Sources/Resources/enot.html", "android/app/src/main/assets/enot.html"):
-    (root / place).write_text(page, encoding="utf-8")
+for place in ("ios/Sources/Resources", "android/app/src/main/assets"):
+    (root / place / f"{sys.argv[2]}.html").write_text(page, encoding="utf-8")
 print(len(page) // 1024, "KB")

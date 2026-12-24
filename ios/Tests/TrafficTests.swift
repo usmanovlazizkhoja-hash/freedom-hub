@@ -313,6 +313,26 @@ final class TrafficTests: XCTestCase {
         XCTAssertGreaterThan(icons.images.count, services.count / 2)
     }
 
+    func testGamesKeepTheirProgress() async throws {
+        for game in Game.all {
+            func opened() async throws -> GamePage {
+                let page = GamePage(game)
+                try await waitUntil("the game") {
+                    (try? await page.view.evaluateJavaScript("typeof S == 'object' && typeof save == 'function'")) as? Bool == true
+                }
+                return page
+            }
+            let first = try await opened()
+            _ = try await first.view.evaluateJavaScript("S.mute = true; true")
+            await first.save()
+            let second = try await opened()
+            let kept = try await second.view.evaluateJavaScript("S.mute") as? Bool
+            XCTAssertEqual(kept, true, game.id)
+            _ = try await second.view.evaluateJavaScript("S.mute = false; true")
+            await second.save()
+        }
+    }
+
     func testInsecureSitesAreNotOpened() async throws {
         let browser = browser(.direct)
         let tab = try await visit(page("site", "/insecure"), browser)

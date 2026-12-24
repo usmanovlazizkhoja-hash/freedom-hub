@@ -10,7 +10,7 @@
 - The iPhone app has no third-party libraries; Android uses only AndroidX.
 - Service icons are fetched on the phone: from the sites, like a browser does, and from the App Store (Apple's lookup)
   when a site does not open. Never bundle a logo.
-- `enot.html` in both apps is made by `game/pack.py` and must be identical. The game never touches the network.
+- `enot.html` and `cover.html` in both apps are made by `game/pack.py` and must be identical. Games never touch the network.
 - Both apps keep the same features and texts. `catalog.json` in `ios` and `android` must be identical.
 - In the interface the node is called "сервер" ("Мой сервер").
 - `server/install.sh` runs as root on other people's servers: no secrets in it, only the key's hash. Never build a real node with `-tags hubtest`.

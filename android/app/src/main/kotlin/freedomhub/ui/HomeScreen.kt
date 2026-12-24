@@ -78,7 +78,7 @@ fun ScreenTitle(text: String, action: @Composable () -> Unit = {}) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun HomeScreen(browser: Browser, connection: Connection, play: () -> Unit) {
+fun HomeScreen(browser: Browser, connection: Connection, play: (Game) -> Unit) {
     val library = browser.library
     var query by rememberSaveable { mutableStateOf("") }
     var adding by rememberSaveable { mutableStateOf(false) }
@@ -162,7 +162,7 @@ fun HomeScreen(browser: Browser, connection: Connection, play: () -> Unit) {
             }
         }
         item(span = whole) { Heading("Игры") }
-        item(span = whole) { GameCard(play) }
+        items(Game.entries, { "game-" + it.id }, span = { GridItemSpan(maxLineSpan) }) { GameCard(it) { play(it) } }
         library.categories.forEach { category ->
             item(category, span = whole) { Heading(category) }
             items(library.services.filter { it.category == category }, { it.id }, span = { GridItemSpan(maxLineSpan) }) {

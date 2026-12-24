@@ -10,6 +10,7 @@ import freedomhub.core.Browser
 import freedomhub.core.Connection
 import freedomhub.core.DownloadItem
 import freedomhub.core.Icons
+import freedomhub.ui.Game
 import freedomhub.core.Downloads
 import freedomhub.core.KeyBox
 import freedomhub.core.Library
@@ -329,6 +330,25 @@ class TrafficTest {
         val icons = main { Icons(node, File(folder, "icons")).also { it.refresh(listOf(service)) } }
         waitUntil("icon") { icons[service] != null }
         assertTrue(main { Icons(node, File(folder, "icons"))[service] != null })
+    }
+
+    @Test fun gamesKeepTheirProgress() {
+        for (game in Game.entries) {
+            fun ask(page: WebView, code: String, right: String) {
+                var answer = ""
+                waitUntil("${game.id}: $code", { answer }) { page.evaluateJavascript(code) { answer = it }; answer == right }
+            }
+            val ready = "typeof S == 'object' && typeof save == 'function'"
+            val first = main { game.page(activity) }
+            ask(first, ready, "true")
+            ask(first, "S.mute = true; save(); S.mute", "true")
+            main { first.destroy() }
+            val second = main { game.page(activity) }
+            ask(second, ready, "true")
+            ask(second, "S.mute", "true")
+            ask(second, "S.mute = false; save(); S.mute", "false")
+            main { second.destroy() }
+        }
     }
 
     @Test fun onlyRecentTabsStayAwake() {

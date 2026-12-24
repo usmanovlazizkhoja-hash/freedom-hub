@@ -119,7 +119,7 @@ struct HomeView: View {
     private var games: some View {
         VStack(alignment: .leading, spacing: 12) {
             heading("Игры")
-            GameCard()
+            ForEach(Game.all) { GameCard(game: $0) }
         }
     }
 
