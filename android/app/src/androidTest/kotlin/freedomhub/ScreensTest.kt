@@ -92,7 +92,7 @@ class ScreensTest {
             Thread.sleep(15_000)
             picture("${index + 6}-$id")
             find(By.res("browser-home")).click()
-            find(By.res("search"))
+            find(By.res("open-$id"))
         }
         find(By.text("Вкладки")).click()
         find(By.text("Закрыть все")).click()
