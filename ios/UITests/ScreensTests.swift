@@ -51,7 +51,7 @@ final class ScreensTests: XCTestCase {
         let play = app.webViews.buttons["Играть"]
         XCTAssertTrue(play.waitForExistence(timeout: 30))
         play.tap()
-        sleep(2)
+        XCTAssertTrue(play.waitForNonExistence(timeout: 20))
         picture("8-game")
         app.buttons["close-game"].tap()
         XCTAssertTrue(card.waitForExistence(timeout: 10))
