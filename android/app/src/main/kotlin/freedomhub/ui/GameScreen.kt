@@ -93,7 +93,7 @@ fun Studio(play: (Game) -> Unit) = Column(
 
 @Composable
 private fun GameCard(game: Game, modifier: Modifier, play: () -> Unit) = Column(
-    modifier.clip(RoundedCornerShape(18.dp)).clickable(onClickLabel = game.summary, onClick = play).testTag("open-" + game.id),
+    modifier.clip(RoundedCornerShape(18.dp)).clickable(onClickLabel = game.summary, onClick = play).testTag("open-" + game.id).padding(4.dp),
     Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally,
 ) {
     Box(Modifier.size(64.dp).clip(RoundedCornerShape(18.dp)).background(game.color)
