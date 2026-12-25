@@ -26,7 +26,7 @@ const fs = require("fs"), assert = require("assert");
   const link = await page.evaluate(() => navigator.clipboard.readText());
   const url = new URL(link), key = url.searchParams.get("key");
   assert.equal(url.searchParams.get("host"), "5.75.200.10");
-  assert(script.startsWith("#!/bin/bash\n") && !script.includes(key) && !script.includes("@USERS@"));
+  assert(script.startsWith("#!/bin/sh\n") && !script.includes(key) && !script.includes("@USERS@"));
   assert(script.includes("'me:" + createHash("sha256").update(key).digest("hex") + "'"));
   await page.click("#probe");
   const probe = await page.evaluate(() => navigator.clipboard.readText());

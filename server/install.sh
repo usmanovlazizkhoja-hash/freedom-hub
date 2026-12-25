@@ -1,15 +1,18 @@
-#!/bin/bash
+#!/bin/sh
 # Freedom Hub: your own server. Give this whole text to the "Cloud config" / "Initialization script" / "User data"
 # field when creating a server with Ubuntu 24.04. It holds no secret key, only its fingerprint.
 # The log is in /var/log/freedomhub-install.log. Running it again updates the server.
-set -euo pipefail
-exec > >(tee -a /var/log/freedomhub-install.log) 2>&1
+# Plain sh without bash: HOSTKEY takes only a text that starts with #!/bin/sh.
+set -eu
+exec >> /var/log/freedomhub-install.log 2>&1
 
 USERS='@USERS@'
 GO=@GO@
-declare -A SUM=([x86_64]=@SUM_AMD64@ [aarch64]=@SUM_ARM64@)
-declare -A ARCH=([x86_64]=amd64 [aarch64]=arm64)
-M=$(uname -m)
+case $(uname -m) in
+  x86_64) ARCH=amd64 SUM=@SUM_AMD64@ ;;
+  aarch64) ARCH=arm64 SUM=@SUM_ARM64@ ;;
+  *) echo "Unknown processor"; exit 1 ;;
+esac
 
 # Small servers need more memory while the program is being built.
 if [ "$(awk '/MemTotal/ {print $2}' /proc/meminfo)" -lt 1800000 ] && [ -z "$(swapon --noheadings)" ]; then
@@ -20,8 +23,8 @@ fi
 W=$(mktemp -d)
 trap 'chmod -R u+w "$W"; rm -rf "$W"' EXIT
 cd "$W"
-curl -fsSL --retry 10 --retry-all-errors -o go.tgz "https://dl.google.com/go/go$GO.linux-${ARCH[$M]}.tar.gz"
-echo "${SUM[$M]}  go.tgz" | sha256sum -c -
+curl -fsSL --retry 10 --retry-all-errors -o go.tgz "https://dl.google.com/go/go$GO.linux-$ARCH.tar.gz"
+echo "$SUM  go.tgz" | sha256sum -c -
 tar -xzf go.tgz
 mkdir src
 base64 -d <<'SOURCE' | tar -xz -C src
