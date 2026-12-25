@@ -45,7 +45,7 @@ final class ScreensTests: XCTestCase {
 
     func testGames() {
         app.launch()
-        for (index, id) in ["enot", "cover"].enumerated() {
+        for (index, id) in ["enot", "cover", "normal"].enumerated() {
             let card = app.buttons["open-" + id]
             XCTAssertTrue(card.waitForExistence(timeout: 20))
             card.tap()

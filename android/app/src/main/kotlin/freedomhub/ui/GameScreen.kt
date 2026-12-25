@@ -46,7 +46,9 @@ enum class Game(val id: String, val title: String, val summary: String, val sign
     Enot("enot", "Енот и сто миллиардов", "Разбивайте копилки. Работает без интернета", "🦝", Color(0xFFE8663C),
         "5E0B7A54-3D0F-4C7B-9B6E-0D1C2A9F8E35"),
     Cover("cover", "Под прикрытием", "Прячьтесь в толпе. Работает без интернета", "🐧", Color(0xFF2F7F9E),
-        "A3C5D1F2-6B84-4E0A-8F37-52C9E07B14D6");
+        "A3C5D1F2-6B84-4E0A-8F37-52C9E07B14D6"),
+    Normal("normal", "The New Normal", "Введите моду на смешную походку. Работает без интернета", "🕺", Color(0xFF7A55C7),
+        "C8E21B7D-94A3-4D56-B1F0-3E6A7D2C5B49");
 
     /** Keeps the progress of the game apart from all the sites. The address belongs to nobody. */
     private val place = Service.web.copy(id = id, storeID = storeID, url = "https://$id.freedomhub.invalid/")

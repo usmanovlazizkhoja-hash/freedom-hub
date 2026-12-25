@@ -36,7 +36,7 @@ class CoreTest {
 
     @Test fun catalogIsValidAndTheSameAsOnIPhone() {
         assertEquals(File("../../ios/Sources/Resources/catalog.json").readText(), catalog)
-        for (name in listOf("enot", "cover")) {
+        for (name in listOf("enot", "cover", "normal")) {
             val game = File("src/main/assets/$name.html").readText()
             assertEquals(File("../../ios/Sources/Resources/$name.html").readText(), game)
             assertTrue("default-src 'none'" in game)

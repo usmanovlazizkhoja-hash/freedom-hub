@@ -17,6 +17,8 @@ struct Game: Identifiable {
              sign: "🦝", color: "E8663C", storeID: UUID(uuidString: "5E0B7A54-3D0F-4C7B-9B6E-0D1C2A9F8E35")!),
         Game(id: "cover", name: "Под прикрытием", summary: "Прячьтесь в толпе. Работает без интернета",
              sign: "🐧", color: "2F7F9E", storeID: UUID(uuidString: "A3C5D1F2-6B84-4E0A-8F37-52C9E07B14D6")!),
+        Game(id: "normal", name: "The New Normal", summary: "Введите моду на смешную походку. Работает без интернета",
+             sign: "🕺", color: "7A55C7", storeID: UUID(uuidString: "C8E21B7D-94A3-4D56-B1F0-3E6A7D2C5B49")!),
     ]
 }
 
