@@ -9,6 +9,12 @@ struct Visit: Codable, Identifiable, Equatable {
     var date: Date
 }
 
+struct Folder: Identifiable, Equatable {
+    let name: String
+    let services: [Service]
+    var id: String { name }
+}
+
 struct SavedTab: Codable, Equatable {
     var serviceID: String
     var url: URL
@@ -69,8 +75,11 @@ final class Library {
     var savedTabs: [SavedTab] { content.tabs }
     var favorites: [Service] { content.favorites.compactMap(service) }
 
-    var categories: [String] {
-        services.map(\.category).reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
+    /// The popular services first, then a folder for every category, and the person's own sites at the end.
+    var folders: [Folder] {
+        let categories = (catalog + content.own).map(\.category).reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+        return [Folder(name: "Популярное", services: catalog.filter { $0.popular == true })]
+            + categories.map { name in Folder(name: name, services: services.filter { $0.category == name }) }
     }
 
     func service(_ id: String) -> Service? {

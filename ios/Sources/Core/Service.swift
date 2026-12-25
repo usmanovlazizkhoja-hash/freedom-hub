@@ -31,6 +31,8 @@ struct Service: Codable, Identifiable, Hashable {
     var note: String?
     /// The number of the service's app in the App Store, whose icon helps when the site itself does not open.
     var appStore: Int?
+    /// Shown in the first folder too.
+    var popular: Bool?
 
     static let ownCategory = "Мои сайты"
 

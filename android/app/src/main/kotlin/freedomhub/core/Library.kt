@@ -13,6 +13,8 @@ import java.util.UUID
 
 data class Visit(val id: String, val title: String, val url: String, val serviceID: String, val time: Long)
 
+data class Folder(val name: String, val services: List<Service>)
+
 data class SavedTab(val serviceID: String, val url: String)
 
 /**
@@ -44,7 +46,10 @@ class Library(
     val history: List<Visit> get() = content.history
     val savedTabs: List<SavedTab> get() = content.tabs
     val favorites: List<Service> get() = content.favorites.mapNotNull(::service)
-    val categories: List<String> get() = services.map { it.category }.distinct()
+
+    /** The popular services first, then a folder for every category, and the person's own sites at the end. */
+    val folders: List<Folder> get() = listOf(Folder("Популярное", catalog.filter { it.popular })) +
+        (catalog + content.own).groupBy { it.category }.map { (name, inside) -> Folder(name, inside) }
 
     fun service(id: String): Service? =
         if (id == Service.web.id) Service.web else services.firstOrNull { it.id == id }

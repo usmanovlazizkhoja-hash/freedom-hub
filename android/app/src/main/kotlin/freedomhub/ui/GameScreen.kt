@@ -6,6 +6,7 @@ import android.view.ViewGroup
 import android.webkit.WebView
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,11 +28,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -43,11 +49,11 @@ import freedomhub.core.Service
 
 /** Our own games, pages inside the app (see game/pack.py). [id] is the name of the page file. */
 enum class Game(val id: String, val title: String, val summary: String, val sign: String, val color: Color, storeID: String) {
-    Enot("enot", "Енот и сто миллиардов", "Разбивайте копилки. Работает без интернета", "🦝", Color(0xFFE8663C),
+    Enot("enot", "Енот и сто миллиардов", "Разбивайте копилки", "🦝", Color(0xFFE8663C),
         "5E0B7A54-3D0F-4C7B-9B6E-0D1C2A9F8E35"),
-    Cover("cover", "Под прикрытием", "Прячьтесь в толпе. Работает без интернета", "🐧", Color(0xFF2F7F9E),
+    Cover("cover", "Под прикрытием", "Прячьтесь в толпе", "🐧", Color(0xFF2F7F9E),
         "A3C5D1F2-6B84-4E0A-8F37-52C9E07B14D6"),
-    Normal("normal", "The New Normal", "Введите моду на смешную походку. Работает без интернета", "🕺", Color(0xFF7A55C7),
+    Normal("normal", "The New Normal", "Введите моду на смешную походку", "🕺", Color(0xFF7A55C7),
         "C8E21B7D-94A3-4D56-B1F0-3E6A7D2C5B49");
 
     /** Keeps the progress of the game apart from all the sites. The address belongs to nobody. */
@@ -68,20 +74,34 @@ enum class Game(val id: String, val title: String, val summary: String, val sign
     }
 }
 
+/** What we have made ourselves stands apart from other people's sites. */
 @Composable
-fun GameCard(game: Game, play: () -> Unit) = Row(
-    Modifier.fillMaxWidth().card().clickable(onClick = play).testTag("open-" + game.id).padding(14.dp),
-    Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
+fun Studio(play: (Game) -> Unit) = Column(
+    Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(22.dp))
+        .background(Brush.linearGradient(listOf(Color(0xFF6D28D9), Color(0xFF1D4ED8)))).padding(16.dp),
+    Arrangement.spacedBy(14.dp),
 ) {
-    Box(Modifier.size(52.dp).clip(RoundedCornerShape(14.5.dp)).background(game.color).clearAndSetSemantics {}, Alignment.Center) {
-        Text(game.sign, fontSize = 28.sp)
+    Column {
+        Text("Freedom Studio", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold, color = Color.White)
+        Text("Наши игры. Работают без интернета", style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.85f))
     }
-    Column(Modifier.weight(1f)) {
-        Text(game.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface)
-        Text(game.summary, style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Game.entries.forEach { GameCard(it, Modifier.weight(1f)) { play(it) } }
     }
+}
+
+@Composable
+private fun GameCard(game: Game, modifier: Modifier, play: () -> Unit) = Column(
+    modifier.clip(RoundedCornerShape(18.dp)).clickable(onClickLabel = game.summary, onClick = play).testTag("open-" + game.id),
+    Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally,
+) {
+    Box(Modifier.size(64.dp).clip(RoundedCornerShape(18.dp)).background(game.color)
+        .border(1.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(18.dp)).clearAndSetSemantics {}, Alignment.Center) {
+        Text(game.sign, fontSize = 34.sp)
+    }
+    Text(game.title, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = Color.White,
+        textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
 }
 
 @Composable

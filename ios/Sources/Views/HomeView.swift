@@ -9,6 +9,8 @@ struct HomeView: View {
     @State private var clearing: Service?
     @State private var removing: Service?
     @FocusState private var isSearching: Bool
+    /// Grows together with the text.
+    @ScaledMetric private var folderWidth = 150.0
 
     private var found: [Service] { library.services.filter { $0.matches(query) } }
     private var isFiltering: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
@@ -19,7 +21,7 @@ struct HomeView: View {
                 VStack(alignment: .leading, spacing: 24) {
                     ConnectionBanner()
                     searchField
-                    if isFiltering { results } else { favorites; games; catalog }
+                    if isFiltering { results } else { favorites; studio; folders }
                 }
                 .padding(16)
                 .frame(maxWidth: 900)
@@ -32,20 +34,8 @@ struct HomeView: View {
                 Button("Добавить сайт", systemImage: "plus") { isAdding = true }
             }
             .sheet(isPresented: $isAdding) { AddSiteView() }
-            .confirmationDialog("Выйти из «\(clearing?.name ?? "")»?", isPresented: .init(
-                get: { clearing != nil }, set: { if !$0 { clearing = nil } }), titleVisibility: .visible,
-                presenting: clearing) { service in
-                Button("Выйти и очистить", role: .destructive) { Task { await browser.clear(service) } }
-            } message: { _ in
-                Text("Вход и сохранённые данные этого сайта удалятся. Другие сервисы не изменятся.")
-            }
-            .confirmationDialog("Удалить «\(removing?.name ?? "")»?", isPresented: .init(
-                get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible,
-                presenting: removing) { service in
-                Button("Удалить", role: .destructive) { Task { await browser.remove(service) } }
-            } message: { _ in
-                Text("Удалятся сам сайт из каталога, вход на нём и его история.")
-            }
+            .questions(clearing: $clearing, removing: $removing)
+            .navigationDestination(for: String.self) { FolderView(name: $0) }
         }
     }
 
@@ -79,7 +69,7 @@ struct HomeView: View {
             if found.isEmpty {
                 Text("В каталоге такого сервиса нет.").foregroundStyle(Color(.quiet))
             }
-            ForEach(found) { row($0) }
+            ForEach(found) { ServiceRow(service: $0, clearing: $clearing, removing: $removing) }
             Button(action: go) {
                 Label(Address.site(for: query) == nil ? "Искать в интернете" : "Открыть этот адрес",
                       systemImage: "arrow.up.right")
@@ -108,7 +98,7 @@ struct HomeView: View {
                                 .disabled(library.favorites.first == service)
                             Button("Правее", systemImage: "arrow.right") { library.moveFavorite(service, by: 1) }
                                 .disabled(library.favorites.last == service)
-                            menu(service)
+                            ServiceMenu(service: service, clearing: $clearing, removing: $removing)
                         }
                     }
                 }
@@ -116,18 +106,32 @@ struct HomeView: View {
         }
     }
 
-    private var games: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            heading("Игры")
-            ForEach(Game.all) { GameCard(game: $0) }
+    /// What we have made ourselves stands apart from other people's sites.
+    private var studio: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Freedom Studio").font(.title3.bold()).accessibilityAddTraits(.isHeader)
+                Text("Наши игры. Работают без интернета").font(.subheadline).opacity(0.85)
+            }
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 88), spacing: 10, alignment: .top)], spacing: 14) {
+                ForEach(Game.all) { GameCard(game: $0) }
+            }
         }
+        .foregroundStyle(.white)
+        .padding(16)
+        .background(LinearGradient(colors: [Color(hex: "6D28D9"), Color(hex: "1D4ED8")], startPoint: .topLeading, endPoint: .bottomTrailing),
+                    in: .rect(cornerRadius: 22))
     }
 
-    private var catalog: some View {
-        ForEach(library.categories, id: \.self) { category in
-            VStack(alignment: .leading, spacing: 12) {
-                heading(category)
-                ForEach(library.services.filter { $0.category == category }) { row($0) }
+    private var folders: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            heading("Папки")
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: folderWidth), spacing: 12)], spacing: 12) {
+                ForEach(library.folders) { folder in
+                    NavigationLink(value: folder.name) { FolderCard(folder: folder) }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("folder-" + folder.name)
+                }
             }
         }
     }
@@ -135,8 +139,57 @@ struct HomeView: View {
     private func heading(_ text: String) -> some View {
         Text(text).font(.title3.bold()).foregroundStyle(Color(.ink)).accessibilityAddTraits(.isHeader)
     }
+}
 
-    private func row(_ service: Service) -> some View {
+/// The first icons of a folder, its name and how much is inside.
+private struct FolderCard: View {
+    let folder: Folder
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 6) { ForEach(folder.services.prefix(4)) { ServiceTile($0, size: 30) } }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(folder.name).font(.headline).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(Color(.ink))
+                Text("Сервисов: \(folder.services.count)").font(.caption).foregroundStyle(Color(.quiet))
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(.rect)
+        .card()
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct FolderView: View {
+    let name: String
+    @Environment(Library.self) private var library
+    @State private var clearing: Service?
+    @State private var removing: Service?
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(spacing: 12) {
+                let services = library.folders.first { $0.name == name }?.services ?? []
+                if services.isEmpty { Text("Здесь пока пусто.").foregroundStyle(Color(.quiet)) }
+                ForEach(services) { ServiceRow(service: $0, clearing: $clearing, removing: $removing) }
+            }
+            .padding(16)
+            .frame(maxWidth: 900)
+            .frame(maxWidth: .infinity)
+        }
+        .screen()
+        .navigationTitle(name)
+        .questions(clearing: $clearing, removing: $removing)
+    }
+}
+
+private struct ServiceRow: View {
+    let service: Service
+    @Binding var clearing: Service?
+    @Binding var removing: Service?
+    @Environment(Browser.self) private var browser
+
+    var body: some View {
         HStack(spacing: 14) {
             Button { browser.open(service) } label: {
                 HStack(spacing: 14) {
@@ -154,15 +207,22 @@ struct HomeView: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("open-" + service.id)
-            Menu { menu(service) } label: {
+            Menu { ServiceMenu(service: service, clearing: $clearing, removing: $removing) } label: {
                 Image(systemName: "ellipsis").frame(width: 40, height: 44).foregroundStyle(Color(.quiet))
             }
             .accessibilityLabel("Действия: \(service.name)")
         }
         .card()
     }
+}
 
-    @ViewBuilder private func menu(_ service: Service) -> some View {
+private struct ServiceMenu: View {
+    let service: Service
+    @Binding var clearing: Service?
+    @Binding var removing: Service?
+    @Environment(Library.self) private var library
+
+    var body: some View {
         Button(library.isFavorite(service) ? "Убрать из избранного" : "В избранное",
                systemImage: library.isFavorite(service) ? "star.slash" : "star") { library.toggleFavorite(service) }
         Button("Выйти и очистить данные", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
@@ -172,6 +232,37 @@ struct HomeView: View {
         if service.category == Service.ownCategory {
             Button("Удалить сайт", systemImage: "trash", role: .destructive) { removing = service }
         }
+    }
+}
+
+/// The questions before something that cannot be taken back.
+private struct ServiceQuestions: ViewModifier {
+    @Binding var clearing: Service?
+    @Binding var removing: Service?
+    @Environment(Browser.self) private var browser
+
+    func body(content: Content) -> some View {
+        content
+            .confirmationDialog("Выйти из «\(clearing?.name ?? "")»?", isPresented: .init(
+                get: { clearing != nil }, set: { if !$0 { clearing = nil } }), titleVisibility: .visible,
+                presenting: clearing) { service in
+                Button("Выйти и очистить", role: .destructive) { Task { await browser.clear(service) } }
+            } message: { _ in
+                Text("Вход и сохранённые данные этого сайта удалятся. Другие сервисы не изменятся.")
+            }
+            .confirmationDialog("Удалить «\(removing?.name ?? "")»?", isPresented: .init(
+                get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible,
+                presenting: removing) { service in
+                Button("Удалить", role: .destructive) { Task { await browser.remove(service) } }
+            } message: { _ in
+                Text("Удалятся сам сайт из каталога, вход на нём и его история.")
+            }
+    }
+}
+
+private extension View {
+    func questions(clearing: Binding<Service?>, removing: Binding<Service?>) -> some View {
+        modifier(ServiceQuestions(clearing: clearing, removing: removing))
     }
 }
 

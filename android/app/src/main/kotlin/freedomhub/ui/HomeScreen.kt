@@ -1,5 +1,6 @@
 package freedomhub.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -8,17 +9,22 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowOutward
 import androidx.compose.material.icons.filled.Cancel
@@ -49,6 +55,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -62,6 +69,7 @@ import androidx.compose.ui.unit.dp
 import freedomhub.core.Address
 import freedomhub.core.Browser
 import freedomhub.core.Connection
+import freedomhub.core.Folder
 import freedomhub.core.Route
 import freedomhub.core.Service
 
@@ -80,10 +88,12 @@ fun ScreenTitle(text: String, action: @Composable () -> Unit = {}) {
 @Composable
 fun HomeScreen(browser: Browser, connection: Connection, play: (Game) -> Unit) {
     val library = browser.library
+    val largeText = LocalDensity.current.fontScale > 1.5f
     var query by rememberSaveable { mutableStateOf("") }
     var adding by rememberSaveable { mutableStateOf(false) }
     var clearing by remember { mutableStateOf<Service?>(null) }
     var removing by remember { mutableStateOf<Service?>(null) }
+    var opened by rememberSaveable { mutableStateOf<String?>(null) }
     val focus = LocalFocusManager.current
     val go = {
         Address.page(query)?.let {
@@ -95,8 +105,22 @@ fun HomeScreen(browser: Browser, connection: Connection, play: (Game) -> Unit) {
     }
     val whole: (androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope.() -> GridItemSpan) = { GridItemSpan(maxLineSpan) }
 
-    LazyVerticalGrid(
-        GridCells.Adaptive(76.dp), contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 24.dp),
+    // The place on the main screen is kept while a folder is open.
+    val place = rememberLazyGridState()
+    BackHandler(opened != null && !browser.isOpen) { opened = null }
+    val name = opened
+    if (name != null) LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        val inside = library.folders.firstOrNull { it.name == name }?.services.orEmpty()
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton({ opened = null }, Modifier.testTag("close-folder")) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад") }
+                ScreenTitle(name)
+            }
+        }
+        if (inside.isEmpty()) item { Text("Здесь пока пусто.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        items(inside, { it.id }) { ServiceRow(browser, it, { clearing = it }, { removing = it }) }
+    } else LazyVerticalGrid(
+        GridCells.Adaptive(76.dp), state = place, contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 24.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item(span = whole) {
@@ -161,13 +185,11 @@ fun HomeScreen(browser: Browser, connection: Connection, play: (Game) -> Unit) {
                 }
             }
         }
-        item(span = whole) { Heading("Игры") }
-        items(Game.entries, { "game-" + it.id }, span = { GridItemSpan(maxLineSpan) }) { GameCard(it) { play(it) } }
-        library.categories.forEach { category ->
-            item(category, span = whole) { Heading(category) }
-            items(library.services.filter { it.category == category }, { it.id }, span = { GridItemSpan(maxLineSpan) }) {
-                ServiceRow(browser, it, { clearing = it }, { removing = it })
-            }
+        item(span = whole) { Studio(play) }
+        item(span = whole) { Heading("Папки") }
+        // Two folders in a row on a phone, one when the letters are very large or the screen is very narrow.
+        items(library.folders, { "folder-" + it.name }, span = { GridItemSpan(if (maxLineSpan < 4 || largeText) maxLineSpan else 2) }) {
+            FolderCard(it) { opened = it.name }
         }
     }
 
@@ -203,6 +225,20 @@ private fun ServiceMenu(browser: Browser, service: Service, close: () -> Unit, c
         Text(it, Modifier.padding(12.dp, 8.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     if (service.isOwn) Item("Удалить сайт", risky = true) { close(); remove(service) }
+}
+
+/** The first icons of a folder, its name and how much is inside. */
+@Composable
+private fun FolderCard(folder: Folder, open: () -> Unit) = Column(
+    Modifier.fillMaxWidth().card().clickable(onClick = open).testTag("folder-" + folder.name).padding(14.dp),
+    Arrangement.spacedBy(10.dp),
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { folder.services.take(4).forEach { ServiceTile(it, 30.dp) } }
+    Column {
+        Text(folder.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+        Text("Сервисов: ${folder.services.size}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 }
 
 @Composable

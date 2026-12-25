@@ -87,8 +87,16 @@ class ScreensTest {
         picture("5-server")
         device.pressBack()
         find(By.text("Главная")).click()
+        device.run { swipe(displayWidth / 2, displayHeight * 3 / 4, displayWidth / 2, displayHeight / 4, 30) }
+        Thread.sleep(1000)
+        picture("1-home-folders")
+        find(By.res("folder-Новости")).click()
+        find(By.res("open-gazeta"))
+        Thread.sleep(3000)
+        picture("1-folder")
+        device.pressBack()
+        find(By.res("folder-Популярное")).click()
         for ((index, id) in listOf("instagram", "facebook", "whatsapp").withIndex()) {
-            repeat(3) { if (!device.wait(Until.hasObject(By.res("open-$id")), 5000)) device.run { swipe(displayWidth / 2, displayHeight * 2 / 3, displayWidth / 2, displayHeight / 3, 30) } }
             find(By.res("open-$id"), 5).click()
             find(By.res("browser-home"))
             Thread.sleep(15_000)

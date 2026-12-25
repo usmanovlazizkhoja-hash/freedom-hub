@@ -5,7 +5,7 @@
       "id": "instagram",
       "name": "Instagram",
       "url": "https://www.instagram.com/",
-      "category": "Общение",
+      "category": "Соцсети",
       "summary": "Фото, видео и сообщения",
       "color": "E1306C",
       "hosts": [
@@ -15,13 +15,14 @@
       "desktop": false,
       "status": "testing",
       "note": "Закрыто: Россия, Китай, Иран",
-      "appStore": 389801252
+      "appStore": 389801252,
+      "popular": true
     },
     {
       "id": "facebook",
       "name": "Facebook",
       "url": "https://m.facebook.com/",
-      "category": "Общение",
+      "category": "Соцсети",
       "summary": "Лента, группы и друзья",
       "color": "1877F2",
       "hosts": [
@@ -32,95 +33,14 @@
       "desktop": false,
       "status": "testing",
       "note": "Закрыто: Россия, Китай, Иран",
-      "appStore": 284882215
-    },
-    {
-      "id": "whatsapp",
-      "name": "WhatsApp",
-      "url": "https://web.whatsapp.com/",
-      "category": "Общение",
-      "summary": "Переписка через веб-версию",
-      "color": "1FAF55",
-      "hosts": [
-        "whatsapp.com"
-      ],
-      "storeID": "EB0CCDF1-0A56-5B17-B741-13C3B06A0455",
-      "desktop": true,
-      "status": "testing",
-      "note": "Закрыто: Россия, Китай",
-      "appStore": 310633997
-    },
-    {
-      "id": "telegram",
-      "name": "Telegram",
-      "url": "https://web.telegram.org/",
-      "category": "Общение",
-      "summary": "Чаты и каналы",
-      "color": "2A9BD8",
-      "hosts": [
-        "telegram.org",
-        "t.me"
-      ],
-      "storeID": "64114570-6CFB-57FA-93DE-801C39FB0967",
-      "desktop": false,
-      "status": "testing",
-      "note": "Закрыто: Россия, Китай, Иран",
-      "appStore": 686449807
-    },
-    {
-      "id": "x",
-      "name": "X",
-      "url": "https://x.com/",
-      "category": "Общение",
-      "summary": "Новости и короткие записи",
-      "color": "475569",
-      "hosts": [
-        "x.com",
-        "twitter.com"
-      ],
-      "storeID": "8E43E4D3-BDFC-57B7-9550-0D2EC1E9C276",
-      "desktop": true,
-      "status": "testing",
-      "note": "Закрыто: Россия, Китай, Иран",
-      "appStore": 333903271
-    },
-    {
-      "id": "reddit",
-      "name": "Reddit",
-      "url": "https://www.reddit.com/",
-      "category": "Общение",
-      "summary": "Обсуждения по темам",
-      "color": "E8501A",
-      "hosts": [
-        "reddit.com"
-      ],
-      "storeID": "B79F0E53-2B94-55FD-A878-AA26F5514B81",
-      "desktop": false,
-      "status": "testing",
-      "note": "Закрыто: Китай",
-      "appStore": 1064216828
-    },
-    {
-      "id": "discord",
-      "name": "Discord",
-      "url": "https://discord.com/app",
-      "category": "Общение",
-      "summary": "Сообщества и чаты",
-      "color": "5865F2",
-      "hosts": [
-        "discord.com"
-      ],
-      "storeID": "D89BDBE3-1FA7-5CCE-B33D-AABFFEE6BB70",
-      "desktop": false,
-      "status": "testing",
-      "note": "Закрыто: Россия, Турция, Китай",
-      "appStore": 985746746
+      "appStore": 284882215,
+      "popular": true
     },
     {
       "id": "threads",
       "name": "Threads",
       "url": "https://www.threads.com/",
-      "category": "Общение",
+      "category": "Соцсети",
       "summary": "Короткие записи от Instagram",
       "color": "334155",
       "hosts": [
@@ -134,10 +54,27 @@
       "appStore": 6446901002
     },
     {
+      "id": "x",
+      "name": "X",
+      "url": "https://x.com/",
+      "category": "Соцсети",
+      "summary": "Новости и короткие записи",
+      "color": "475569",
+      "hosts": [
+        "x.com",
+        "twitter.com"
+      ],
+      "storeID": "8E43E4D3-BDFC-57B7-9550-0D2EC1E9C276",
+      "desktop": true,
+      "status": "testing",
+      "note": "Закрыто: Россия, Китай, Иран",
+      "appStore": 333903271
+    },
+    {
       "id": "snapchat",
       "name": "Snapchat",
       "url": "https://www.snapchat.com/spotlight",
-      "category": "Общение",
+      "category": "Соцсети",
       "summary": "Короткие видео. Переписка только в приложении Snapchat",
       "color": "B8A500",
       "hosts": [
@@ -148,6 +85,89 @@
       "status": "limited",
       "note": "Закрыто: Россия",
       "appStore": 447188370
+    },
+    {
+      "id": "reddit",
+      "name": "Reddit",
+      "url": "https://www.reddit.com/",
+      "category": "Соцсети",
+      "summary": "Обсуждения по темам",
+      "color": "E8501A",
+      "hosts": [
+        "reddit.com"
+      ],
+      "storeID": "B79F0E53-2B94-55FD-A878-AA26F5514B81",
+      "desktop": false,
+      "status": "testing",
+      "note": "Закрыто: Китай",
+      "appStore": 1064216828
+    },
+    {
+      "id": "pinterest",
+      "name": "Pinterest",
+      "url": "https://www.pinterest.com/",
+      "category": "Соцсети",
+      "summary": "Идеи и картинки",
+      "color": "C8232C",
+      "hosts": [
+        "pinterest.com"
+      ],
+      "storeID": "2C1CC34D-AC41-5475-960D-BA51D6480402",
+      "desktop": false,
+      "status": "testing",
+      "note": "Закрыто: Китай",
+      "appStore": 429047995
+    },
+    {
+      "id": "whatsapp",
+      "name": "WhatsApp",
+      "url": "https://web.whatsapp.com/",
+      "category": "Мессенджеры",
+      "summary": "Переписка через веб-версию",
+      "color": "1FAF55",
+      "hosts": [
+        "whatsapp.com"
+      ],
+      "storeID": "EB0CCDF1-0A56-5B17-B741-13C3B06A0455",
+      "desktop": true,
+      "status": "testing",
+      "note": "Закрыто: Россия, Китай",
+      "appStore": 310633997,
+      "popular": true
+    },
+    {
+      "id": "telegram",
+      "name": "Telegram",
+      "url": "https://web.telegram.org/",
+      "category": "Мессенджеры",
+      "summary": "Чаты и каналы",
+      "color": "2A9BD8",
+      "hosts": [
+        "telegram.org",
+        "t.me"
+      ],
+      "storeID": "64114570-6CFB-57FA-93DE-801C39FB0967",
+      "desktop": false,
+      "status": "testing",
+      "note": "Закрыто: Россия, Китай, Иран",
+      "appStore": 686449807,
+      "popular": true
+    },
+    {
+      "id": "discord",
+      "name": "Discord",
+      "url": "https://discord.com/app",
+      "category": "Мессенджеры",
+      "summary": "Сообщества и чаты",
+      "color": "5865F2",
+      "hosts": [
+        "discord.com"
+      ],
+      "storeID": "D89BDBE3-1FA7-5CCE-B33D-AABFFEE6BB70",
+      "desktop": false,
+      "status": "testing",
+      "note": "Закрыто: Россия, Турция, Китай",
+      "appStore": 985746746
     },
     {
       "id": "youtube",
@@ -164,7 +184,8 @@
       "desktop": false,
       "status": "testing",
       "note": "Закрыто: Россия, Китай, Иран",
-      "appStore": 544007664
+      "appStore": 544007664,
+      "popular": true
     },
     {
       "id": "tiktok",
@@ -180,7 +201,25 @@
       "desktop": true,
       "status": "testing",
       "note": "Закрыто: Узбекистан, Индия, Иран",
-      "appStore": 835599320
+      "appStore": 835599320,
+      "popular": true
+    },
+    {
+      "id": "spotify",
+      "name": "Spotify",
+      "url": "https://open.spotify.com/",
+      "category": "Видео и музыка",
+      "summary": "Плеер сайта, приложение Spotify не нужно. Играет после входа",
+      "color": "178A41",
+      "hosts": [
+        "spotify.com"
+      ],
+      "storeID": "240AA6A7-AA93-45E9-8A5F-75B59CD082FF",
+      "desktop": true,
+      "status": "limited",
+      "note": "Сам не обслуживает Россию",
+      "appStore": 324684580,
+      "popular": true
     },
     {
       "id": "twitch",
@@ -247,22 +286,6 @@
       "appStore": 336978041
     },
     {
-      "id": "spotify",
-      "name": "Spotify",
-      "url": "https://open.spotify.com/",
-      "category": "Видео и музыка",
-      "summary": "Плеер сайта, приложение Spotify не нужно. Играет после входа",
-      "color": "178A41",
-      "hosts": [
-        "spotify.com"
-      ],
-      "storeID": "240AA6A7-AA93-45E9-8A5F-75B59CD082FF",
-      "desktop": true,
-      "status": "limited",
-      "note": "Сам не обслуживает Россию",
-      "appStore": 324684580
-    },
-    {
       "id": "capcut",
       "name": "CapCut",
       "url": "https://www.capcut.com/",
@@ -277,6 +300,225 @@
       "status": "limited",
       "note": "Закрыто: Индия",
       "appStore": 1500855883
+    },
+    {
+      "id": "gazeta",
+      "name": "Gazeta.uz",
+      "url": "https://www.gazeta.uz/ru/",
+      "category": "Новости",
+      "summary": "Новости Узбекистана",
+      "color": "1F6FB2",
+      "hosts": [
+        "gazeta.uz"
+      ],
+      "storeID": "1E5EF964-55C8-4D1A-AA90-845A4E91106B",
+      "desktop": false,
+      "status": "testing",
+      "appStore": 550064053
+    },
+    {
+      "id": "kun",
+      "name": "Kun.uz",
+      "url": "https://kun.uz/ru",
+      "category": "Новости",
+      "summary": "Новости Узбекистана и мира",
+      "color": "0B63A5",
+      "hosts": [
+        "kun.uz"
+      ],
+      "storeID": "B92CA8BE-7F2B-4F82-AD53-BAF2E1EAA994",
+      "desktop": false,
+      "status": "testing",
+      "appStore": 1042740093
+    },
+    {
+      "id": "habr",
+      "name": "Хабр",
+      "url": "https://habr.com/ru/",
+      "category": "Новости",
+      "summary": "Технологии и программы",
+      "color": "65A3BE",
+      "hosts": [
+        "habr.com"
+      ],
+      "storeID": "EEFC357C-FB7A-453C-A3E9-568E65967E7C",
+      "desktop": false,
+      "status": "testing",
+      "appStore": 778613673
+    },
+    {
+      "id": "sciam",
+      "name": "Scientific American",
+      "url": "https://www.scientificamerican.com/",
+      "category": "Новости",
+      "summary": "Новости науки, на английском",
+      "color": "1D1D1B",
+      "hosts": [
+        "scientificamerican.com"
+      ],
+      "storeID": "8C6419F7-5ABA-450E-8D49-8D373550A40A",
+      "desktop": false,
+      "status": "testing",
+      "appStore": 514734550
+    },
+    {
+      "id": "goal",
+      "name": "GOAL",
+      "url": "https://www.goal.com/en",
+      "category": "Новости",
+      "summary": "Футбол, на английском",
+      "color": "0E0E2C",
+      "hosts": [
+        "goal.com"
+      ],
+      "storeID": "5AF6A4AD-1C03-4D40-AF1B-A807D5910611",
+      "desktop": false,
+      "status": "testing",
+      "appStore": 518026818
+    },
+    {
+      "id": "espn",
+      "name": "ESPN",
+      "url": "https://www.espn.com/",
+      "category": "Новости",
+      "summary": "Спорт, на английском",
+      "color": "CC0000",
+      "hosts": [
+        "espn.com"
+      ],
+      "storeID": "24B9CC18-04A3-4E1D-AE62-2B8CB028B81D",
+      "desktop": false,
+      "status": "testing",
+      "appStore": 317469184
+    },
+    {
+      "id": "chatgpt",
+      "name": "ChatGPT",
+      "url": "https://chatgpt.com/",
+      "category": "Учёба и работа",
+      "summary": "Ответы, тексты и идеи",
+      "color": "0E8A6D",
+      "hosts": [
+        "chatgpt.com",
+        "openai.com"
+      ],
+      "storeID": "9A593BAD-A943-44A1-B88F-E7E739F7A514",
+      "desktop": false,
+      "status": "testing",
+      "note": "Сам не обслуживает Россию и Китай",
+      "appStore": 6448311069,
+      "popular": true
+    },
+    {
+      "id": "duolingo",
+      "name": "Duolingo",
+      "url": "https://www.duolingo.com/",
+      "category": "Учёба и работа",
+      "summary": "Иностранные языки",
+      "color": "46A302",
+      "hosts": [
+        "duolingo.com"
+      ],
+      "storeID": "176E140B-50CB-4C08-99E7-D7551B09C079",
+      "desktop": false,
+      "status": "testing",
+      "appStore": 570060128
+    },
+    {
+      "id": "canva",
+      "name": "Canva",
+      "url": "https://www.canva.com/",
+      "category": "Учёба и работа",
+      "summary": "Картинки и презентации",
+      "color": "7D2AE8",
+      "hosts": [
+        "canva.com"
+      ],
+      "storeID": "1A09BCFE-8CB2-4D5F-B57B-2FB043156D7C",
+      "desktop": false,
+      "status": "testing",
+      "note": "Сам не обслуживает Россию",
+      "appStore": 897446215
+    },
+    {
+      "id": "notion",
+      "name": "Notion",
+      "url": "https://www.notion.com/",
+      "category": "Учёба и работа",
+      "summary": "Заметки и планы",
+      "color": "475569",
+      "hosts": [
+        "notion.com",
+        "notion.so"
+      ],
+      "storeID": "AADEF98E-B4DE-48DB-8A5C-8636DF248F16",
+      "desktop": false,
+      "status": "testing",
+      "note": "Сам не обслуживает Россию",
+      "appStore": 1232780281
+    },
+    {
+      "id": "github",
+      "name": "GitHub",
+      "url": "https://github.com/",
+      "category": "Учёба и работа",
+      "summary": "Код и проекты",
+      "color": "6E5494",
+      "hosts": [
+        "github.com"
+      ],
+      "storeID": "8994133E-8C6E-5118-B911-057219713033",
+      "desktop": false,
+      "status": "testing",
+      "appStore": 1477376905
+    },
+    {
+      "id": "trello",
+      "name": "Trello",
+      "url": "https://trello.com/",
+      "category": "Учёба и работа",
+      "summary": "Доски с задачами",
+      "color": "0C66E4",
+      "hosts": [
+        "trello.com",
+        "atlassian.com"
+      ],
+      "storeID": "C0C43D73-A706-4CE5-A641-EF9B7E315466",
+      "desktop": false,
+      "status": "testing",
+      "appStore": 461504587
+    },
+    {
+      "id": "linkedin",
+      "name": "LinkedIn",
+      "url": "https://www.linkedin.com/",
+      "category": "Учёба и работа",
+      "summary": "Работа и деловые связи",
+      "color": "0A66C2",
+      "hosts": [
+        "linkedin.com"
+      ],
+      "storeID": "B2D652BE-05C7-566B-B8BB-2FFDE95F2CE9",
+      "desktop": false,
+      "status": "testing",
+      "note": "Закрыто: Россия, Китай",
+      "appStore": 288429040
+    },
+    {
+      "id": "chess",
+      "name": "Chess.com",
+      "url": "https://www.chess.com/",
+      "category": "Интересное",
+      "summary": "Шахматы с людьми и компьютером",
+      "color": "5D8A3A",
+      "hosts": [
+        "chess.com"
+      ],
+      "storeID": "AF935E17-FF04-497C-9C51-743C0B1D1AAA",
+      "desktop": false,
+      "status": "testing",
+      "note": "Закрыто: Россия",
+      "appStore": 329218549
     },
     {
       "id": "medium",
@@ -343,150 +585,6 @@
       "appStore": 489667151
     },
     {
-      "id": "chess",
-      "name": "Chess.com",
-      "url": "https://www.chess.com/",
-      "category": "Интересное",
-      "summary": "Шахматы с людьми и компьютером",
-      "color": "5D8A3A",
-      "hosts": [
-        "chess.com"
-      ],
-      "storeID": "AF935E17-FF04-497C-9C51-743C0B1D1AAA",
-      "desktop": false,
-      "status": "testing",
-      "note": "Закрыто: Россия",
-      "appStore": 329218549
-    },
-    {
-      "id": "linkedin",
-      "name": "LinkedIn",
-      "url": "https://www.linkedin.com/",
-      "category": "Работа и учёба",
-      "summary": "Работа и деловые связи",
-      "color": "0A66C2",
-      "hosts": [
-        "linkedin.com"
-      ],
-      "storeID": "B2D652BE-05C7-566B-B8BB-2FFDE95F2CE9",
-      "desktop": false,
-      "status": "testing",
-      "note": "Закрыто: Россия, Китай",
-      "appStore": 288429040
-    },
-    {
-      "id": "github",
-      "name": "GitHub",
-      "url": "https://github.com/",
-      "category": "Работа и учёба",
-      "summary": "Код и проекты",
-      "color": "6E5494",
-      "hosts": [
-        "github.com"
-      ],
-      "storeID": "8994133E-8C6E-5118-B911-057219713033",
-      "desktop": false,
-      "status": "testing",
-      "appStore": 1477376905
-    },
-    {
-      "id": "chatgpt",
-      "name": "ChatGPT",
-      "url": "https://chatgpt.com/",
-      "category": "Работа и учёба",
-      "summary": "Ответы, тексты и идеи",
-      "color": "0E8A6D",
-      "hosts": [
-        "chatgpt.com",
-        "openai.com"
-      ],
-      "storeID": "9A593BAD-A943-44A1-B88F-E7E739F7A514",
-      "desktop": false,
-      "status": "testing",
-      "note": "Сам не обслуживает Россию и Китай",
-      "appStore": 6448311069
-    },
-    {
-      "id": "notion",
-      "name": "Notion",
-      "url": "https://www.notion.com/",
-      "category": "Работа и учёба",
-      "summary": "Заметки и планы",
-      "color": "475569",
-      "hosts": [
-        "notion.com",
-        "notion.so"
-      ],
-      "storeID": "AADEF98E-B4DE-48DB-8A5C-8636DF248F16",
-      "desktop": false,
-      "status": "testing",
-      "note": "Сам не обслуживает Россию",
-      "appStore": 1232780281
-    },
-    {
-      "id": "canva",
-      "name": "Canva",
-      "url": "https://www.canva.com/",
-      "category": "Работа и учёба",
-      "summary": "Картинки и презентации",
-      "color": "7D2AE8",
-      "hosts": [
-        "canva.com"
-      ],
-      "storeID": "1A09BCFE-8CB2-4D5F-B57B-2FB043156D7C",
-      "desktop": false,
-      "status": "testing",
-      "note": "Сам не обслуживает Россию",
-      "appStore": 897446215
-    },
-    {
-      "id": "trello",
-      "name": "Trello",
-      "url": "https://trello.com/",
-      "category": "Работа и учёба",
-      "summary": "Доски с задачами",
-      "color": "0C66E4",
-      "hosts": [
-        "trello.com",
-        "atlassian.com"
-      ],
-      "storeID": "C0C43D73-A706-4CE5-A641-EF9B7E315466",
-      "desktop": false,
-      "status": "testing",
-      "appStore": 461504587
-    },
-    {
-      "id": "duolingo",
-      "name": "Duolingo",
-      "url": "https://www.duolingo.com/",
-      "category": "Работа и учёба",
-      "summary": "Иностранные языки",
-      "color": "46A302",
-      "hosts": [
-        "duolingo.com"
-      ],
-      "storeID": "176E140B-50CB-4C08-99E7-D7551B09C079",
-      "desktop": false,
-      "status": "testing",
-      "appStore": 570060128
-    },
-    {
-      "id": "speedtest",
-      "name": "Speedtest",
-      "url": "https://www.speedtest.net/",
-      "category": "Полезное",
-      "summary": "Проверка скорости интернета",
-      "color": "1E3A5F",
-      "hosts": [
-        "speedtest.net"
-      ],
-      "storeID": "612A3FED-ACF5-43BB-A775-937276000792",
-      "desktop": true,
-      "status": "testing",
-      "note": "Закрыто: Россия",
-      "appStore": 300704847
-    },
-    {
       "id": "translate",
       "name": "Переводчик",
       "url": "https://translate.google.com/",
@@ -518,20 +616,20 @@
       "appStore": 324715238
     },
     {
-      "id": "pinterest",
-      "name": "Pinterest",
-      "url": "https://www.pinterest.com/",
+      "id": "speedtest",
+      "name": "Speedtest",
+      "url": "https://www.speedtest.net/",
       "category": "Полезное",
-      "summary": "Идеи и картинки",
-      "color": "C8232C",
+      "summary": "Проверка скорости интернета",
+      "color": "1E3A5F",
       "hosts": [
-        "pinterest.com"
+        "speedtest.net"
       ],
-      "storeID": "2C1CC34D-AC41-5475-960D-BA51D6480402",
-      "desktop": false,
+      "storeID": "612A3FED-ACF5-43BB-A775-937276000792",
+      "desktop": true,
       "status": "testing",
-      "note": "Закрыто: Китай",
-      "appStore": 429047995
+      "note": "Закрыто: Россия",
+      "appStore": 300704847
     }
   ]
 }

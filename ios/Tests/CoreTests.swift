@@ -14,6 +14,17 @@ final class CoreTests: XCTestCase {
         Browser(library: library, downloads: Downloads(folder: file.deletingLastPathComponent()), route: route)
     }
 
+    @MainActor
+    func testFolders() {
+        let library = Library(file: URL.temporaryDirectory.appending(path: UUID().uuidString))
+        let folders = library.folders
+        XCTAssertEqual(folders.first?.name, "Популярное")
+        XCTAssertEqual(Set(folders.dropFirst().flatMap(\.services)), Set(library.catalog))
+        XCTAssertTrue(folders.allSatisfy { $0.services.count >= 3 })
+        _ = library.addOwn(name: "", url: URL(string: "https://example.com/")!)
+        XCTAssertEqual(library.folders.last?.name, Service.ownCategory)
+    }
+
     func testCatalogIsValid() {
         let services = Catalog.bundled().services
         XCTAssertGreaterThan(services.count, 10)

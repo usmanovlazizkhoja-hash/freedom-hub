@@ -43,6 +43,11 @@ class CoreTest {
         }
         val services = Service.catalog(catalog)
         assertTrue(services.size > 10)
+        val folders = library().folders
+        assertEquals("Популярное", folders.first().name)
+        assertEquals(services.toSet(), folders.drop(1).flatMap { it.services }.toSet())
+        assertTrue(folders.all { it.services.size >= 3 } && folders.first().services.all { it.popular })
+        assertEquals("Мои сайты", library().apply { addOwn("", "https://example.com/") }.folders.last().name)
         assertEquals(services.size + 1, (services.map { it.storeID } + Service.web.storeID).toSet().size)
         for (service in services) {
             assertTrue(service.id, service.url.startsWith("https://") && service.owns(service.url) && service.isKnown)

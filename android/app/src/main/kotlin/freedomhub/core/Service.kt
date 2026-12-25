@@ -24,6 +24,8 @@ data class Service(
     val note: String? = null,
     /** The number of the service's app in the App Store, whose icon helps when the site itself does not open. */
     val appStore: Long? = null,
+    /** Shown in the first folder too. */
+    val popular: Boolean = false,
 ) {
     enum class Status(val title: String) {
         Works("Работает"), Limited("Есть ограничения"), Testing("Проверяется")
@@ -67,7 +69,7 @@ data class Service(
             json.getString("storeID"), json.getBoolean("desktop"),
             Status.entries.first { it.name.equals(json.getString("status"), ignoreCase = true) },
             json.optString("note").ifEmpty { null },
-            json.optLong("appStore").takeIf { it != 0L })
+            json.optLong("appStore").takeIf { it != 0L }, json.optBoolean("popular"))
 
         fun catalog(json: String): List<Service> =
             JSONObject(json).getJSONArray("services").objects().map(::fromJson)

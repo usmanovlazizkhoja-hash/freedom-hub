@@ -13,11 +13,11 @@ struct Game: Identifiable {
     let storeID: UUID
 
     static let all = [
-        Game(id: "enot", name: "Енот и сто миллиардов", summary: "Разбивайте копилки. Работает без интернета",
+        Game(id: "enot", name: "Енот и сто миллиардов", summary: "Разбивайте копилки",
              sign: "🦝", color: "E8663C", storeID: UUID(uuidString: "5E0B7A54-3D0F-4C7B-9B6E-0D1C2A9F8E35")!),
-        Game(id: "cover", name: "Под прикрытием", summary: "Прячьтесь в толпе. Работает без интернета",
+        Game(id: "cover", name: "Под прикрытием", summary: "Прячьтесь в толпе",
              sign: "🐧", color: "2F7F9E", storeID: UUID(uuidString: "A3C5D1F2-6B84-4E0A-8F37-52C9E07B14D6")!),
-        Game(id: "normal", name: "The New Normal", summary: "Введите моду на смешную походку. Работает без интернета",
+        Game(id: "normal", name: "The New Normal", summary: "Введите моду на смешную походку",
              sign: "🕺", color: "7A55C7", storeID: UUID(uuidString: "C8E21B7D-94A3-4D56-B1F0-3E6A7D2C5B49")!),
     ]
 }
@@ -28,21 +28,19 @@ struct GameCard: View {
 
     var body: some View {
         Button { isPlaying = true } label: {
-            HStack(spacing: 14) {
-                Text(game.sign).font(.system(size: 32)).frame(width: 52, height: 52)
-                    .background(Color(hex: game.color).gradient, in: .rect(cornerRadius: 14.5))
+            VStack(spacing: 8) {
+                Text(game.sign).font(.system(size: 38)).frame(width: 64, height: 64)
+                    .background(Color(hex: game.color).gradient, in: .rect(cornerRadius: 18))
+                    .overlay { RoundedRectangle(cornerRadius: 18).strokeBorder(.white.opacity(0.35)) }
                     .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(game.name).font(.headline).foregroundStyle(Color(.ink))
-                    Text(game.summary).font(.subheadline).foregroundStyle(Color(.quiet))
-                }
-                Spacer(minLength: 0)
+                Text(game.name).font(.caption.weight(.semibold)).multilineTextAlignment(.center).lineLimit(2)
             }
+            .frame(maxWidth: .infinity)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .accessibilityHint(game.summary)
         .accessibilityIdentifier("open-" + game.id)
-        .card()
         .fullScreenCover(isPresented: $isPlaying) { GameView(game: game) }
     }
 }
