@@ -56,12 +56,12 @@ class ScreensTest {
             "enot" to "Играть", "cover" to "Играть", "normal" to "Играть")
         for ((id, start) in games) {
             find(By.res("open-$id")).click()
-            find(By.text(start)).click()
+            find(By.text(start), 150).click() // a virtual phone has no graphics card and draws games slowly
             Thread.sleep(3000)
             picture("13-game-$id")
             if (id == "silk") {
                 device.pressBack() // back to the title of the game, then out of it
-                find(By.text(start))
+                find(By.text("Продолжить"), 150)
                 device.pressBack()
             } else find(By.res("close-game")).click()
             find(By.res("open-$id"))
