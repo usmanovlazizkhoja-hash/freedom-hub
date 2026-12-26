@@ -64,7 +64,7 @@ final class ScreensTests: XCTestCase {
 
     func testMainPath() {
         app.launch()
-        XCTAssertTrue(app.buttons["folder-Популярное"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.textFields["search"].waitForExistence(timeout: 20))
         sleep(15) // icons
         picture("1-home")
 
@@ -90,11 +90,13 @@ final class ScreensTests: XCTestCase {
         app.tabBars.buttons["Главная"].tap()
         app.swipeUp()
         picture("1-home-folders")
+        for _ in 0..<3 where !app.buttons["folder-Новости"].isHittable { app.swipeUp(velocity: .slow) }
         app.buttons["folder-Новости"].tap()
         XCTAssertTrue(app.buttons["open-gazeta"].waitForExistence(timeout: 10))
         sleep(2)
         picture("1-folder")
         app.navigationBars.buttons.firstMatch.tap()
+        for _ in 0..<3 where !app.buttons["folder-Популярное"].isHittable { app.swipeDown(velocity: .slow) }
         app.buttons["folder-Популярное"].tap()
         XCTAssertTrue(app.buttons["open-instagram"].waitForExistence(timeout: 10))
         for (index, id) in ["instagram", "facebook", "whatsapp"].enumerated() {

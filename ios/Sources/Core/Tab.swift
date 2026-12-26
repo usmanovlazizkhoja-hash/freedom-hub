@@ -66,6 +66,8 @@ final class Tab: NSObject, Identifiable {
     @ObservationIgnored private var waiting: Task<Void, Never>?
     /// Something of the page has arrived, so the lock and the address tell the truth.
     @ObservationIgnored private var hasArrived = false
+    /// The page on the screen, or the address a person asked for. `url` already changes while a site redirects.
+    @ObservationIgnored private var shown: URL?
     /// The last http address that was replaced with https, to notice a site that keeps sending us back.
     @ObservationIgnored private var secured: URL?
 
@@ -114,11 +116,13 @@ final class Tab: NSObject, Identifiable {
     func start() {
         guard webView == nil else { return }
         problem = nil
+        shown = url
         wake()?.load(URLRequest(url: url))
     }
 
     func open(_ url: URL) {
         self.url = url
+        shown = url
         problem = nil
         secured = nil
         wake()?.load(URLRequest(url: url))
@@ -336,7 +340,7 @@ extension Tab: WKNavigationDelegate {
 
     /// A site may not send a person to a store by itself. From one page of a store to another is fine.
     private func decide(_ target: URL, mainFrame: Bool, tapped: Bool) -> LinkPolicy.Decision {
-        if mainFrame, LinkPolicy.isStore(target), !LinkPolicy.isStore(url) { return tapped ? .askToLeave : .ignore }
+        if mainFrame, LinkPolicy.isStore(target), !LinkPolicy.isStore(shown) { return tapped ? .askToLeave : .ignore }
         return LinkPolicy.decide(target, mainFrame: mainFrame, tapped: tapped)
     }
 
@@ -368,6 +372,7 @@ extension Tab: WKNavigationDelegate {
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
         hasArrived = true
+        shown = webView.url
         waiting?.cancel()
         if problem == .slow { problem = nil }
         sync(webView)

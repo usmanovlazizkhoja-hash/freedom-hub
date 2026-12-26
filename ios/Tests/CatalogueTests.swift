@@ -109,7 +109,7 @@ final class CatalogueTests: XCTestCase {
             print("HUB open \(name): \(await ask(press("/^open tiktok$/i.test(e.innerText || '')"), tab))")
             print("HUB after open \(name): \(tab.leaving?.absoluteString ?? "-") \(await ask(Self.look, tab))")
             await picture(name + "-open", tab)
-            print("HUB close \(name): \(await ask(press("/close/i.test((e.className || '') + (e.getAttribute('aria-label') || '') + (e.dataset.e2e || ''))"), tab))")
+            print("HUB close \(name): \(await ask(press("e.getAttribute('aria-label') === 'Close' || /modal-close/.test(e.dataset.e2e || '')"), tab))")
             print("HUB after close \(name): \(await ask(Self.look, tab)) videos \(await ask("return JSON.stringify([...document.querySelectorAll('video')].map((v) => [v.paused, v.currentTime, v.videoWidth]))", tab))")
             await picture(name + "-closed", tab)
             print("HUB scroll \(name): " + (await ask("""

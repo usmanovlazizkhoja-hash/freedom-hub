@@ -52,8 +52,8 @@ class ScreensTest {
     }
 
     @Test fun games() {
-        val games = mapOf("chay" to "Открыть чайхану", "karavan" to "Новый поход", "silk" to "Играть", "babushka" to "Играть одному",
-            "enot" to "Играть", "cover" to "Играть", "normal" to "Играть")
+        val games = mapOf("chay" to "Открыть чайхану", "karavan" to "Новый поход", "babushka" to "Играть одному",
+            "enot" to "Играть", "cover" to "Играть", "normal" to "Играть", "silk" to "Играть")
         for ((id, start) in games) {
             find(By.res("open-$id")).click()
             find(By.text(start), 150).click() // a virtual phone has no graphics card and draws games slowly

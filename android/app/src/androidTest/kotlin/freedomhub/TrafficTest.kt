@@ -352,6 +352,10 @@ class TrafficTest {
                 ask(second, "fetch('https://example.com/', { mode: 'no-cors' }).then(() => window.out = 'open', () => window.out = 'closed'); true", "true")
                 ask(second, "window.out", "\"closed\"")
                 ask(second, "localStorage.removeItem('hub-check'); true", "true")
+                if (game.id == "silk") for (i in 1..6) {
+                    Thread.sleep(2000)
+                    main { second.evaluateJavascript("[window.fps, innerWidth, innerHeight, document.hidden].join(' ')") { println("HUB silk $it") } }
+                }
                 main { second.destroy() }
                 continue
             }
