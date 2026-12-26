@@ -167,6 +167,9 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,t
 .awards{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.awards span{background:var(--v2);border-radius:12px;padding:7px 12px;line-height:1.25;font-size:14px;color:var(--dim)}.awards b{display:block;color:var(--ink);font-size:15px}.awards .mine{background:var(--y);color:#5b3f10}.awards .mine b{color:#2b1740}
 .best{list-style:none;margin:12px 0;padding:0;display:grid;gap:6px}.best li{display:flex;gap:12px}.best b{color:var(--y);font-variant-numeric:tabular-nums;min-width:36px}.win{font:400 clamp(17px,2.2vw,22px)/1.2 "Dela Gothic One",Rubik,sans-serif;color:var(--ink)!important}.reel{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.reel figure:first-child{grid-column:1/-1}.reel figure:not(:first-child) figcaption{font-size:12px;line-height:1.25}
 @media(prefers-reduced-motion:reduce){#bub div,#keeper.s2 svg{animation:none}#ring.hot,#feed div{animation:none}}
+/* подсказка: на телефоне стоя выше людей, пропадает по нажатию */
+.touch #tip{pointer-events:auto;touch-action:none}.touch #tip:not(:empty)::after{content:"×";margin-left:10px;color:var(--y);font-weight:700}
+@media(max-width:480px) and (min-height:521px){.touch #hint{bottom:auto;top:calc(max(12px,env(safe-area-inset-top)) + 200px)}.touch #hud:has(#evt:not([hidden])) #hint{top:calc(max(12px,env(safe-area-inset-top)) + 250px)}.touch #hud:has(#tip:not(:empty)) #feed{top:calc(max(12px,env(safe-area-inset-top)) + 330px)!important}}
 </style>
 </head>
 <body>
@@ -1969,6 +1972,7 @@ $('tmim').onclick = () => mimic(); $('tacc').onclick = () => accuse(); $('tuse')
 
 // ── Надписи ────────────────────────────────────────────────────────────
 let tipT = 0, banT = 0; const tip = (s, t) => { $('tip').textContent = s; tipT = t || 0; }, ban = (a, b, t) => { const e = $('ban'); e.textContent = a; if (b) { const s = document.createElement('small'); s.textContent = b; e.append(s); } banT = t || 0; };
+$('tip').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); tip(''); }); // нажал на подсказку, она пропала
 const feed = (s, c, t) => { const L = [...$('feed').children].find(q => q.dataset.s === s); if (L) { L.dataset.n = +L.dataset.n + 1; L.textContent = s + ' ×' + L.dataset.n; return; } const d = document.createElement('div'); d.textContent = s; d.dataset.s = s; d.dataset.n = 1; if (c) d.className = c; $('feed').append(d); while ($('feed').children.length > (touch.on ? 3 : 4)) $('feed').firstChild.remove(); setTimeout(() => d.remove(), t || 5000); };
 const keysUI = () => { const r = [['Идти', 'W A S D'], ['Показать походку', 'Пробел'], ['Бежать', 'Shift'], ['Как сосед', 'Q'], ['Крошки голубям', 'R']]; if (!S.simple) r.push(['Это игрок!', 'F']); r.push(['Мастерская', 'M']); $('keys').innerHTML = r.map(q => `<span>${q[0]}<kbd>${q[1]}</kbd></span>`).join(''); $('tacc').hidden = S.simple;  $('cross').hidden = S.simple; };
 const mimic = () => { const r = S.mimic(me); if (r === false) feed(me.shame > 0 ? 'Сейчас не до этого' : 'Рядом никто не ходит по-особенному'); else if (r) feed('Вы идёте как сосед: «' + S.players[r.st].gait.name + '»'); else feed('Вы снова идёте как обычно'); };
@@ -2131,7 +2135,7 @@ const hud = dt => {
   $('cnt').textContent = me.cnt; $('cnt2').textContent = me.hold > 0 && !me.normed ? 'держитесь ещё ' + Math.ceil(C.normHold - me.hold) + ' с' : me.cnt >= 13 ? 'теперь это норма' : 'из 13 ходят как вы'; $('tag').textContent = me.tag ? 'Ищут вашу ' + NN.tagText(me) : '';
   $('eyes').textContent = (S.simple ? '' : '«Это игрок!» ещё ' + me.tries + '. ') + 'Крошек: ' + me.crumbs;
   if (tipT > 0 && (tipT -= dt) <= 0) tip(''); if (banT > 0 && (banT -= dt) <= 0) ban('');
-  if (tut && tut.i < TUT.length) { const q = TUT[tut.i]; if (!tut.said) { tut.said = 1; tut.t = S.t; tip(q.s()); } tut.d += me.move * dt * 2; if (q.ok(tut.d)) { tut.i++; tut.said = 0; tip(''); if (tut.i >= TUT.length) tip('Отлично! Дальше сами: город ещё не раз передумает.', 6); } }
+  if (tut && tut.i < TUT.length) { const q = TUT[tut.i]; if (!tut.said) { tut.said = 1; tut.t = S.t; tip(q.s(), 12); } tut.d += me.move * dt * 2; if (q.ok(tut.d)) { tut.i++; tut.said = 0; tip(''); if (tut.i >= TUT.length) tip('Отлично! Дальше сами: город ещё не раз передумает.', 6); } }
   prevSus = me.sus; const w = S.canUse(me), can = w, txt = can ? (w === 'rack' ? (NN.HEROES[me.hero].hat ? me.look.bare : !me.look.hatOf) ? 'Надеть шапку' : 'Повесить шапку' : 'Сменить куртку') : '';
   const tu = $('tuse'); tu.hidden = !can; if (can) tu.textContent = txt; const am = $('aim'); let T1 = null, s1 = '';
   if (aimT && clock < aimE) { T1 = aimT; s1 = touch.on ? 'Игрок? Нажмите ещё раз' : 'Игрок? F ещё раз'; } else { aimT = null; if (can && !touch.on) { T1 = me; s1 = txt + ': E'; } } am.textContent = s1; if (T1) put(am, T1, 2.15);
