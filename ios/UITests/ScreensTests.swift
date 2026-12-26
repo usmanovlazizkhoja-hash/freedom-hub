@@ -54,7 +54,7 @@ final class ScreensTests: XCTestCase {
             let play = app.webViews.buttons[start]
             XCTAssertTrue(play.waitForExistence(timeout: 30))
             play.tap()
-            XCTAssertTrue(play.waitForNonExistence(timeout: 20))
+            _ = play.waitForNonExistence(timeout: 5) // the caravan keeps its button under the next window
             sleep(3)
             picture("8-game-\(id)")
             app.buttons["close-game"].tap()

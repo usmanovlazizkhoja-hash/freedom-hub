@@ -42,7 +42,7 @@ class Icons(private val route: Route, private val folder: File, private val agen
         for (service in wanted) workers.execute {
             // A site may answer with a sign-in page of another one: Instagram did with Facebook's, and showed its icon.
             var reached = true
-            val answer = try { load(service.url, 4 shl 20) } catch (_: IOException) { reached = false; null }
+            val answer = try { load(service.url, 1 shl 20, startIsEnough = true) } catch (_: IOException) { reached = false; null }
             val (page, html) = answer?.takeIf { service.owns(it.first) }?.let { it.first to it.second.decodeToString() } ?: (service.url to "")
             // A site that cannot be reached has no icon to offer either.
             val own = if (reached) best(candidates(html, page)) else null
@@ -91,7 +91,7 @@ class Icons(private val route: Route, private val folder: File, private val agen
         try { load(address, limit) } catch (_: IOException) { null }
 
     /** `null` when the site answers with something else; an exception when it does not answer. */
-    private fun load(address: String, limit: Int): Pair<String, ByteArray>? =
+    private fun load(address: String, limit: Int, startIsEnough: Boolean = false): Pair<String, ByteArray>? =
         http.get(address) { if (agent.isEmpty()) emptyMap() else mapOf("User-Agent" to agent) }.use { answer ->
             if (answer.code != 200) return null
             val data = ByteArrayOutputStream()
@@ -100,7 +100,8 @@ class Icons(private val route: Route, private val folder: File, private val agen
                 val count = answer.body.read(buffer)
                 if (count < 0) break
                 data.write(buffer, 0, count)
-                if (data.size() > limit) return null
+                // A page names its icons at the start, and whole pages of several sites would not fit into a small memory.
+                if (data.size() > limit) if (startIsEnough) break else return null
             }
             answer.url to data.toByteArray()
         }
