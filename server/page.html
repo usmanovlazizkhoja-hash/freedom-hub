@@ -35,10 +35,9 @@
 
   <section>
     <h2>1. Дайте серверу программу</h2>
-    <p>Когда создаёте сервер, выберите систему Ubuntu 24.04. У HOSTKEY вставьте скопированный текст в поле «Post-install script» (раздел «Advanced options»). У Oracle в поле «Initialization script» перетащите сохранённый файл, у Hetzner вставьте скопированный текст в поле «Cloud config». Сервер всё установит сам.</p>
+    <p>Когда создаёте сервер, выберите систему Ubuntu 24.04. У HOSTKEY нажмите кнопку «Текст для «Cloud init script»» и вставьте текст в поле «Cloud init script» (раздел «Advanced options»), поле «Post-install script» оставьте пустым. У Oracle в поле «Initialization script» перетащите сохранённый файл, у Hetzner вставьте скопированный текст в поле «Cloud config». Сервер всё установит сам.</p>
     <div class="row"><button id="save">Сохранить файл</button><button id="copy">Скопировать текст</button></div>
     <p class="note" id="copied" role="status"></p>
-    <p>Для поля «Cloud init script» у HOSTKEY нужен тот же текст в другом виде. Если заполняете оба поля, вставьте каждый в своё.</p>
     <div class="row"><button id="cloud">Текст для «Cloud init script»</button></div>
     <p class="note" id="cloudCopied" role="status"></p>
     <p class="quiet">Секретного ключа в файле и тексте нет, поэтому хостинг его не узнает.</p>

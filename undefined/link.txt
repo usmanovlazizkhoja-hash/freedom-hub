@@ -1,0 +1,1 @@
+freedomhub://server?host=5.75.200.10&port=443&user=me&key=V3OJSzbcwvXkaYcyqbGTicympCc06DydMcfI0xvFZvs
