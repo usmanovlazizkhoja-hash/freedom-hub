@@ -48,11 +48,14 @@ jobs:
           PEBBLE_VA_NOSLEEP=1 nohup "$(go env GOPATH)/bin/pebble" -config test/config/443.json > pebble443.log 2>&1 &
           # Lines end like in Windows: this is how a form of a hosting company may send them.
           sed 's/$/\r/' "$RUNNER_TEMP/page/install.sh" > windows.sh
+          # And a server may come without a working DNS.
+          sudo rm /etc/resolv.conf; echo 'nameserver 127.0.0.9' | sudo tee /etc/resolv.conf
           sudo env -i sh windows.sh
           for i in $(seq 20); do curl -fs http://127.0.0.1/ | grep "the installation starts" && break; sleep 1; done
           curl -fs http://127.0.0.1/ > /dev/null
           installed() { for i in $(seq 100); do [ "$(systemctl show -p ActiveState --value freedomhub-install)" = inactive ] && break; sleep 3; done; }
           installed; sudo cat /var/lib/freedomhub-install/index.html
+          sudo grep "adding public DNS" /var/lib/freedomhub-install/index.html
           sudo grep "node is installed" /var/lib/freedomhub-install/index.html
           ! curl -fs --max-time 3 http://127.0.0.1/
           [ "$(systemctl is-enabled freedomhub-install)" = disabled ]

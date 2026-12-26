@@ -53,6 +53,25 @@ case $(uname -m) in
   *) echo "Unknown processor"; exit 1 ;;
 esac
 
+# Some hosting companies give a server without a working DNS (HOSTKEY did). Ours is added only then.
+finds() { for try in 1 2 3 4 5 6; do getent ahostsv4 dl.google.com > /dev/null && return; sleep 5; done; return 1; }
+if ! finds; then
+  echo "DNS does not work, adding public DNS servers"
+  mkdir -p /etc/systemd/resolved.conf.d
+  printf '[Resolve]\nDNS=1.1.1.1 8.8.8.8 9.9.9.9\nDomains=~.\n' > /etc/systemd/resolved.conf.d/freedomhub.conf
+  systemctl restart systemd-resolved || true
+  if ! finds; then
+    rm -f /etc/resolv.conf
+    printf 'nameserver 1.1.1.1\nnameserver 8.8.8.8\nnameserver 9.9.9.9\n' > /etc/resolv.conf
+    if ! finds; then
+      echo "DNS still does not work. The network of the server:"
+      ip -4 address; ip route; cat /etc/resolv.conf
+      curl -sS -o /dev/null --max-time 10 https://1.1.1.1 && echo "The internet works without names" || echo "The internet does not work at all"
+      exit 1
+    fi
+  fi
+fi
+
 # Small servers need more memory while the program is being built.
 if [ "$(awk '/MemTotal/ {print $2}' /proc/meminfo)" -lt 1800000 ] && [ -z "$(swapon --noheadings)" ]; then
   fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
