@@ -59,7 +59,11 @@ class ScreensTest {
             find(By.text(start)).click()
             Thread.sleep(3000)
             picture("13-game-$id")
-            find(By.res("close-game")).click()
+            if (id == "silk") {
+                device.pressBack() // back to the title of the game, then out of it
+                find(By.text(start))
+                device.pressBack()
+            } else find(By.res("close-game")).click()
             find(By.res("open-$id"))
         }
     }

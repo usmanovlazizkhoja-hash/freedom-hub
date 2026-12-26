@@ -173,7 +173,8 @@ fun GameScreen(game: Game, close: () -> Unit) {
             page.destroy()
         }
     }
-    BackHandler(onBack = leave)
+    // A game may first close what is open inside it.
+    BackHandler { page.evaluateJavascript("(window.goBack || window.appBack || (() => false))()") { if (it != "true") leave() } }
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).clickable(false) {}.systemBarsPadding()) {
         Row(Modifier.fillMaxWidth().height(48.dp).padding(start = 16.dp, end = 4.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Text(game.title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
