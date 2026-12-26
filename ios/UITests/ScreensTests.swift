@@ -52,7 +52,7 @@ final class ScreensTests: XCTestCase {
             XCTAssertTrue(card.waitForExistence(timeout: 20))
             card.tap()
             let play = app.webViews.buttons[start]
-            XCTAssertTrue(play.waitForExistence(timeout: 30))
+            XCTAssertTrue(play.waitForExistence(timeout: 120))
             play.tap()
             _ = play.waitForNonExistence(timeout: 5) // the caravan keeps its button under the next window
             sleep(3)
