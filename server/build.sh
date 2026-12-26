@@ -1,5 +1,5 @@
 #!/bin/bash
-# Puts the node's source into install.sh and the script into the page for the person: ./build.sh OUTPUT_FOLDER
+# Puts the node's source into install.sh, that into text.sh, and the text into the page for the person: ./build.sh OUTPUT_FOLDER
 set -euo pipefail
 cd "$(dirname "$0")"
 OUT=${1:?output folder}
@@ -25,6 +25,9 @@ source = "\n".join(source[i:i + 160] for i in range(0, len(source), 160))
 script = pathlib.Path("install.sh").read_text().replace("@GO@", GO).replace("@SOURCE@", source)
 for name, value in SUMS.items():
     script = script.replace(f"@SUM_{name}@", value)
+# Forms of hosting companies may end lines like Windows does. A "#" at the end of each line of text.sh hides that.
+packed = base64.b64encode(gzip.compress(script.encode(), 9, mtime=0)).decode()
+script = pathlib.Path("text.sh").read_text().replace("@INSTALL@", packed)
 # Hetzner takes 32 KiB. Oracle takes 32,000 bytes after base64.
 assert len(script) < 22_000, len(script)
 out = pathlib.Path(sys.argv[1])

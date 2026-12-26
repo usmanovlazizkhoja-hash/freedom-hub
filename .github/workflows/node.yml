@@ -46,7 +46,16 @@ jobs:
           cd "$RUNNER_TEMP"
           sed 's/5001/443/; s/:14000/:14001/; s/:15000/:15001/' test/config/pebble-config.json > test/config/443.json
           PEBBLE_VA_NOSLEEP=1 nohup "$(go env GOPATH)/bin/pebble" -config test/config/443.json > pebble443.log 2>&1 &
-          time sudo env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin sh "$RUNNER_TEMP/page/install.sh"
+          # Lines end like in Windows: this is how a form of a hosting company may send them.
+          sed 's/$/\r/' "$RUNNER_TEMP/page/install.sh" > windows.sh
+          sudo env -i sh windows.sh
+          for i in $(seq 20); do curl -fs http://127.0.0.1/ | grep "the installation starts" && break; sleep 1; done
+          curl -fs http://127.0.0.1/ > /dev/null
+          installed() { for i in $(seq 100); do [ "$(systemctl show -p ActiveState --value freedomhub-install)" = inactive ] && break; sleep 3; done; }
+          installed; sudo cat /var/lib/freedomhub-install/index.html
+          sudo grep "node is installed" /var/lib/freedomhub-install/index.html
+          ! curl -fs --max-time 3 http://127.0.0.1/
+          [ "$(systemctl is-enabled freedomhub-install)" = disabled ]
       - name: Use the server
         run: |
           KEY=$(sed 's/.*key=//' "$RUNNER_TEMP/page/link.txt")
@@ -62,7 +71,9 @@ jobs:
           systemd-analyze security freedomhub --no-pager | tail -1
           systemctl is-enabled freedomhub
           # Again, as an update: the same certificate and key go on working.
-          sudo env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin sh "$RUNNER_TEMP/page/install.sh" > /dev/null
-          sleep 2; R=$(open "me:$KEY" https://example.com); echo "after an update: $R"; [ "$R" = "200 200" ]
+          sudo env -i sh "$RUNNER_TEMP/page/install.sh"
+          sleep 2; for i in $(seq 100); do [ "$(systemctl show -p ActiveState --value freedomhub-install)" = inactive ] && break; sleep 3; done
+          sudo grep "node is installed" /var/lib/freedomhub-install/index.html
+          R=$(open "me:$KEY" https://example.com); echo "after an update: $R"; [ "$R" = "200 200" ]
           [ "$(sudo journalctl -u freedomhub --no-pager | grep -c 'is valid until')" = 1 ]
           ! sudo journalctl -u freedomhub --no-pager | grep -E "example.com|$KEY"

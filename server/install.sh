@@ -1,12 +1,51 @@
 #!/bin/sh
-# Freedom Hub: your own server. Give this whole text to the "Cloud config" / "Initialization script" / "User data"
-# field when creating a server with Ubuntu 24.04. It holds no secret key, only its fingerprint.
-# The log is in /var/log/freedomhub-install.log. Running it again updates the server.
-# Plain sh without bash: HOSTKEY takes only a text that starts with #!/bin/sh.
+# Freedom Hub: your own server. build.sh packs this file into the text that a person gives to a hosting company
+# (text.sh). `install.sh setup` only starts the work and returns: hosting companies may stop a long script or run
+# it before the system has started. The work then runs as a service, and goes on after a failure or a restart.
+# While it runs, http://ADDRESS shows its log. Giving the text again updates the server.
 set -eu
-exec >> /var/log/freedomhub-install.log 2>&1
+umask 022
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+LIB=/usr/local/lib/freedomhub
+STATE=/var/lib/freedomhub-install
 
-USERS='@USERS@'
+if [ "${1:-}" = setup ]; then
+  mkdir -p "$STATE"
+  echo '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="10"><title>Freedom Hub</title><pre>' > "$STATE/index.html"
+  echo "Freedom Hub: the installation starts" >> "$STATE/index.html"
+  cat > /etc/systemd/system/freedomhub-install.service <<UNIT
+[Unit]
+Description=Freedom Hub installation
+After=network-online.target
+Wants=network-online.target freedomhub-log.service
+[Service]
+Type=oneshot
+ExecStart=/bin/sh $LIB/install.sh
+Restart=on-failure
+RestartSec=60
+[Install]
+WantedBy=multi-user.target
+UNIT
+  cat > /etc/systemd/system/freedomhub-log.service <<UNIT
+[Unit]
+Description=Freedom Hub installation log on port 80
+After=network.target
+[Service]
+ExecStart=/usr/bin/python3 -m http.server 80 --directory $STATE
+DynamicUser=yes
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+ProtectHome=yes
+RuntimeMaxSec=1d
+UNIT
+  systemctl daemon-reload || true
+  systemctl enable freedomhub-install
+  systemctl start --no-block freedomhub-install || true
+  exit 0
+fi
+
+exec >> "$STATE/index.html" 2>&1
+echo "$(date -u) start"
 GO=@GO@
 case $(uname -m) in
   x86_64) ARCH=amd64 SUM=@SUM_AMD64@ ;;
@@ -21,8 +60,9 @@ if [ "$(awk '/MemTotal/ {print $2}' /proc/meminfo)" -lt 1800000 ] && [ -z "$(swa
 fi
 
 W=$(mktemp -d)
-trap 'chmod -R u+w "$W"; rm -rf "$W"' EXIT
+trap 'E=$?; chmod -R u+w "$W"; rm -rf "$W"; [ "$E" = 0 ] || echo "$(date -u) FAILED, the next try is in a minute"' EXIT
 cd "$W"
+echo "Downloading Go"
 curl -fsSL --retry 10 --retry-all-errors -o go.tgz "https://dl.google.com/go/go$GO.linux-$ARCH.tar.gz"
 echo "$SUM  go.tgz" | sha256sum -c -
 tar -xzf go.tgz
@@ -30,12 +70,13 @@ mkdir src
 base64 -d <<'SOURCE' | tar -xz -C src
 @SOURCE@
 SOURCE
+echo "Building the node, this takes a few minutes"
 export HOME=$W GOPATH=$W/path GOCACHE=$W/cache TMPDIR=$W GOTOOLCHAIN=local CGO_ENABLED=0
 for try in 1 2 3 4 5; do (cd src && ../go/bin/go build -p 1 -trimpath -ldflags '-s -w' -o ../node .) && break; sleep 20; done
 install -m 755 node /usr/local/bin/freedomhub-node.new
 mv /usr/local/bin/freedomhub-node.new /usr/local/bin/freedomhub-node
 mkdir -p /etc/freedomhub
-echo "$USERS" > /etc/freedomhub/users.txt
+tr -d '\r' < "$LIB/users.txt" > /etc/freedomhub/users.txt
 
 cat > /etc/systemd/system/freedomhub.service <<'UNIT'
 [Unit]
@@ -83,4 +124,18 @@ if command -v ufw > /dev/null && ufw status | grep -q '^Status: active'; then uf
 systemctl daemon-reload
 systemctl enable freedomhub
 systemctl restart freedomhub
-echo "Freedom Hub node is installed"
+systemctl disable freedomhub-install
+
+# The log page goes away only when phones can really connect. Otherwise it shows what the node says.
+echo "Getting a certificate"
+for try in $(seq 60); do
+  if journalctl -u freedomhub --no-pager | grep -q 'is valid until'; then
+    echo "$(date -u) Freedom Hub node is installed"
+    sleep 15
+    systemctl stop freedomhub-log
+    exit 0
+  fi
+  sleep 5
+done
+echo "The node has no certificate yet:"
+journalctl -u freedomhub --no-pager -n 30
