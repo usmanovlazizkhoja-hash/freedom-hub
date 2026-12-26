@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ru"><head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' freedomgame: 'unsafe-inline'; style-src 'self' freedomgame: 'unsafe-inline'; font-src 'self' freedomgame: data:; img-src 'self' freedomgame: data: blob:; media-src 'self' freedomgame: data: blob:; connect-src 'self' freedomgame: data: blob:"><meta charset="utf-8">
+<title>Чайхана в Ташкенте</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css"></head>
+<body>
+<canvas id="yard"></canvas>
+
+<header id="hud" hidden>
+  <div class="pill money"><i class="coin"></i><b id="money">0</b></div>
+  <div class="pill" id="dayp"><b id="day">День 1</b><span id="left"></span></div>
+  <button class="round" id="snd" aria-label="Звук"></button>
+</header>
+<div id="bubbles"></div>
+<div id="fly"></div>
+
+<footer id="kitchen" hidden>
+  <div id="tray" aria-label="Поднос"></div>
+  <div id="stations"></div>
+</footer>
+
+<section id="title" class="screen">
+  <div class="tcard"><h1>Чайхана<small>в Ташкенте</small></h1>
+  <p id="tload">Разжигаем огонь под казаном…</p><div class="bar" id="lbar"><i></i></div>
+  <div class="row"><button class="big" id="start" hidden>Открыть чайхану</button><button class="ghost" id="anew" hidden>Начать заново</button></div></div>
+</section>
+
+<section id="cook" class="screen" hidden>
+  <div id="pot"><img id="k1" alt=""><img id="k2" alt=""><canvas id="steam" width="450" height="450"></canvas><div id="splash"></div>
+    <div id="gauge"><div class="zone"></div><div class="fill"></div><div class="mark"></div></div></div>
+  <div id="say"><b id="stepn"></b><span id="stept"></span></div>
+  <div id="shelf"></div>
+</section>
+
+<section id="bazaar" class="screen" hidden><h2>Утро на базаре</h2><p class="sub">Торгуйтесь: на базаре первая цена всегда завышена.</p><div id="stalls"></div><p class="sub" id="tally"></p><button class="big" id="bzgo" disabled>Варить плов</button></section>
+
+<section id="over" class="screen dim" hidden><div class="paper" id="paper"></div></section>
+<div id="toast" role="status"></div>
+<script src="data.js"></script><script src="audio.js"></script><script src="game.js"></script>
+</body></html>

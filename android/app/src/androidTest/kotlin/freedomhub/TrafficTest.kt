@@ -338,6 +338,23 @@ class TrafficTest {
                 var answer = ""
                 waitUntil("${game.id}: $code", { answer }) { page.evaluateJavascript(code) { answer = it }; answer == right }
             }
+            if (game.isFolder) {
+                val whole = "location.host == '${game.id}.freedomhub.invalid' && document.readyState == 'complete' && document.fonts.size > 0" +
+                    " && [...document.images].every(i => !i.getAttribute('src') || i.naturalWidth > 0)"
+                val first = main { game.page(activity) }
+                ask(first, whole, "true")
+                ask(first, "localStorage.setItem('hub-check', '1'); true", "true")
+                Thread.sleep(1000)
+                main { first.destroy() }
+                val second = main { game.page(activity) }
+                ask(second, whole, "true")
+                ask(second, "localStorage.getItem('hub-check')", "\"1\"")
+                ask(second, "fetch('https://example.com/', { mode: 'no-cors' }).then(() => window.out = 'open', () => window.out = 'closed'); true", "true")
+                ask(second, "window.out", "\"closed\"")
+                ask(second, "localStorage.removeItem('hub-check'); true", "true")
+                main { second.destroy() }
+                continue
+            }
             val ready = "typeof S == 'object' && typeof save == 'function'"
             val first = main { game.page(activity) }
             ask(first, ready, "true")

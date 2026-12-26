@@ -2,16 +2,22 @@ package freedomhub.ui
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.res.AssetManager
 import android.view.ViewGroup
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -46,9 +52,22 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import freedomhub.core.Profiles
 import freedomhub.core.Service
+import java.io.ByteArrayInputStream
 
-/** Our own games, pages inside the app (see game/pack.py). [id] is the name of the page file. */
-enum class Game(val id: String, val title: String, val summary: String, val sign: String, val color: Color, storeID: String) {
+/**
+ * Our own games, pages inside the app (see game/pack.py and game/folder.py). [id] is the name of the page file, or of
+ * the folder in games/ when the game consists of many files ([isFolder]).
+ */
+enum class Game(val id: String, val title: String, val summary: String, val sign: String, val color: Color, storeID: String,
+                val isFolder: Boolean = false) {
+    Chay("chay", "Чайхана в Ташкенте", "Готовьте плов и встречайте гостей", "🍲", Color(0xFFC5283A),
+        "2D94F7A1-0C5E-4B38-A6D2-71E8B3C94F06", true),
+    Karavan("karavan", "Карточный поход", "Проведите караван по Шёлковому пути", "🐪", Color(0xFFD9962F),
+        "84B1E6C3-5F2A-4D97-9E0B-C6A3D7285E1F", true),
+    Silk("silk", "Шёлковая фабрика", "Постройте фабрику шёлка", "🧵", Color(0xFF178A96),
+        "F06A3B9D-7E14-4C82-B5D9-1A8E4F72C063", true),
+    Babushka("babushka", "Бабушка переезжает", "Донесите диван с бабушкой", "🛋️", Color(0xFFE8437F),
+        "6C27D8E5-B39F-4A10-8D46-E5F1709B2AC4", true),
     Enot("enot", "Енот и сто миллиардов", "Разбивайте копилки", "🦝", Color(0xFFE8663C),
         "5E0B7A54-3D0F-4C7B-9B6E-0D1C2A9F8E35"),
     Cover("cover", "Под прикрытием", "Прячьтесь в толпе", "🐧", Color(0xFF2F7F9E),
@@ -70,8 +89,30 @@ enum class Game(val id: String, val title: String, val summary: String, val sign
         settings.allowContentAccess = false
         // Without these the page takes its own height for the height of the screen.
         layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-        loadDataWithBaseURL(place.url, context.assets.open("${place.id}.html").reader().use { it.readText() }, "text/html", "utf-8", null)
+        if (isFolder) {
+            settings.mediaPlaybackRequiresUserGesture = false
+            settings.textZoom = 100
+            webViewClient = GameFiles(context.assets, place.url)
+            loadUrl(place.url)
+        } else loadDataWithBaseURL(place.url, context.assets.open("${place.id}.html").reader().use { it.readText() }, "text/html", "utf-8", null)
     }
+}
+
+/** Gives a game its own files from games/ and nothing else. The saved game belongs to [origin]: do not change it. */
+private class GameFiles(private val assets: AssetManager, private val origin: String) : WebViewClient() {
+    private val types = mapOf("html" to "text/html", "js" to "text/javascript", "css" to "text/css",
+        "webp" to "image/webp", "woff2" to "font/woff2")
+
+    override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse {
+        val path = request.url.path.orEmpty().trimStart('/').ifEmpty { "index.html" }
+        val type = types[path.substringAfterLast('.')]
+        val file = if (type == null || ".." in path || !request.url.toString().startsWith(origin)) null
+            else runCatching { assets.open(request.url.host!!.substringBefore('.') + "/" + path) }.getOrNull()
+        return if (file != null) WebResourceResponse(type, if (type!!.startsWith("text/")) "utf-8" else null, file)
+            else WebResourceResponse("text/plain", "utf-8", 404, "Not Found", emptyMap(), ByteArrayInputStream(ByteArray(0)))
+    }
+
+    override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = true
 }
 
 /** What we have made ourselves stands apart from other people's sites. */
@@ -86,8 +127,16 @@ fun Studio(play: (Game) -> Unit) = Column(
             fontWeight = FontWeight.Bold, color = Color.White)
         Text("Наши игры. Работают без интернета", style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.85f))
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Game.entries.forEach { GameCard(it, Modifier.weight(1f)) { play(it) } }
+    BoxWithConstraints {
+        val columns = (maxWidth / 98.dp).toInt().coerceIn(3, Game.entries.size)
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Game.entries.chunked(columns).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    row.forEach { GameCard(it, Modifier.weight(1f)) { play(it) } }
+                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
     }
 }
 
@@ -104,15 +153,17 @@ private fun GameCard(game: Game, modifier: Modifier, play: () -> Unit) = Column(
         textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
 }
 
+private const val SAVE = "typeof save == 'function' && save(); true"
+
 @Composable
 fun GameScreen(game: Game, close: () -> Unit) {
     val context = LocalContext.current
     val page = remember { game.page(context) }
-    val leave = { page.evaluateJavascript("save(); true") { close() } }
+    val leave = { page.evaluateJavascript(SAVE) { close() } }
     val life = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(page) {
         val watcher = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_PAUSE) page.evaluateJavascript("save()") { page.onPause() }
+            if (event == Lifecycle.Event.ON_PAUSE) page.evaluateJavascript(SAVE) { page.onPause() }
             if (event == Lifecycle.Event.ON_RESUME) page.onResume()
         }
         life.addObserver(watcher)

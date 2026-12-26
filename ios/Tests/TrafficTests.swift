@@ -314,7 +314,7 @@ final class TrafficTests: XCTestCase {
     }
 
     func testGamesKeepTheirProgress() async throws {
-        for game in Game.all {
+        for game in Game.all where !game.isFolder {
             func opened() async throws -> GamePage {
                 let page = GamePage(game)
                 try await waitUntil("the game") {
@@ -330,6 +330,31 @@ final class TrafficTests: XCTestCase {
             XCTAssertEqual(kept, true, game.id)
             _ = try await second.view.evaluateJavaScript("S.mute = false; true")
             await second.save()
+        }
+    }
+
+    func testGamesFromFoldersOpenWholeAndKeepTheirProgress() async throws {
+        for game in Game.all where game.isFolder {
+            func opened() async throws -> GamePage {
+                let page = GamePage(game)
+                try await waitUntil(game.id) {
+                    let ready = "location.host == '\(game.id)' && document.readyState == 'complete' && document.fonts.size > 0 && [...document.images].every(i => !i.getAttribute('src') || i.naturalWidth > 0)"
+                    return (try? await page.view.evaluateJavaScript(ready)) as? Bool == true
+                }
+                return page
+            }
+            let first = try await opened()
+            _ = try await first.view.evaluateJavaScript("localStorage.setItem('hub-check', '1'); true")
+            await first.save()
+            try await Task.sleep(for: .seconds(1))
+            let second = try await opened()
+            let kept = try await second.view.evaluateJavaScript("localStorage.getItem('hub-check')") as? String
+            XCTAssertEqual(kept, "1", game.id)
+            let out = try await second.view.callAsyncJavaScript(
+                "try { await fetch('https://example.com/', { mode: 'no-cors' }); return 'open' } catch { return 'closed' }",
+                contentWorld: .page) as? String
+            XCTAssertEqual(out, "closed", game.id)
+            _ = try await second.view.evaluateJavaScript("localStorage.removeItem('hub-check'); true")
         }
     }
 

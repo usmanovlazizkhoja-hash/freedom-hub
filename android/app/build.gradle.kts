@@ -11,8 +11,8 @@ android {
         applicationId = "io.github.usmanovlazizkhoja_hash.freedomhub"
         minSdk = 29
         targetSdk = 36
-        versionCode = 11
-        versionName = "0.3.8"
+        versionCode = 12
+        versionName = "0.3.9"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -38,6 +38,8 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    // The same folder of games as in the iPhone app.
+    sourceSets["main"].assets.directories.add("../../games")
     buildFeatures { compose = true; buildConfig = true }
     lint { warningsAsErrors = false; abortOnError = true }
 }

@@ -45,15 +45,18 @@ final class ScreensTests: XCTestCase {
 
     func testGames() {
         app.launch()
-        for (index, id) in ["enot", "cover", "normal"].enumerated() {
+        let games = [("chay", "Открыть чайхану"), ("karavan", "Новый поход"), ("silk", "Играть"), ("babushka", "Играть одному"),
+                     ("enot", "Играть"), ("cover", "Играть"), ("normal", "Играть")]
+        for (id, start) in games {
             let card = app.buttons["open-" + id]
             XCTAssertTrue(card.waitForExistence(timeout: 20))
             card.tap()
-            let play = app.webViews.buttons["Играть"]
+            let play = app.webViews.buttons[start]
             XCTAssertTrue(play.waitForExistence(timeout: 30))
             play.tap()
             XCTAssertTrue(play.waitForNonExistence(timeout: 20))
-            picture("8-game-\(index)")
+            sleep(3)
+            picture("8-game-\(id)")
             app.buttons["close-game"].tap()
             XCTAssertTrue(card.waitForExistence(timeout: 10))
         }

@@ -52,9 +52,11 @@ class ScreensTest {
     }
 
     @Test fun games() {
-        for (id in listOf("enot", "cover", "normal")) {
+        val games = mapOf("chay" to "Открыть чайхану", "karavan" to "Новый поход", "silk" to "Играть", "babushka" to "Играть одному",
+            "enot" to "Играть", "cover" to "Играть", "normal" to "Играть")
+        for ((id, start) in games) {
             find(By.res("open-$id")).click()
-            find(By.text("Играть")).click()
+            find(By.text(start)).click()
             Thread.sleep(3000)
             picture("13-game-$id")
             find(By.res("close-game")).click()

@@ -41,6 +41,9 @@ class CoreTest {
             assertEquals(File("../../ios/Sources/Resources/$name.html").readText(), game)
             assertTrue("default-src 'none'" in game)
         }
+        val games = File("../../games").listFiles { it: File -> it.isDirectory }!!
+        assertEquals(setOf("chay", "karavan", "silk", "babushka"), games.map { it.name }.toSet())
+        for (game in games) assertTrue(game.name, "default-src 'none'" in File(game, "index.html").readText())
         val services = Service.catalog(catalog)
         assertTrue(services.size > 10)
         val folders = library().folders
