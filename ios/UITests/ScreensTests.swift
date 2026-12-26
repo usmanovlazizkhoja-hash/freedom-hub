@@ -51,7 +51,8 @@ final class ScreensTests: XCTestCase {
             let card = app.buttons["open-" + id]
             XCTAssertTrue(card.waitForExistence(timeout: 20))
             card.tap()
-            let play = app.webViews.buttons[start]
+            // The silk factory says "Продолжить" when another test has left it with a saved game.
+            let play = app.webViews.buttons.matching(NSPredicate(format: "label IN %@", [start, "Продолжить"])).firstMatch
             XCTAssertTrue(play.waitForExistence(timeout: 120))
             play.tap()
             _ = play.waitForNonExistence(timeout: 5) // the caravan keeps its button under the next window
