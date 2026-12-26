@@ -89,6 +89,10 @@ class CoreTest {
         check(Decision.Ignore, "intent://a#Intent;end", tapped = false)
         check(Decision.Ignore, "intent://a#Intent;end", main = false)
         for (url in listOf("file:///a", "content://a", "JavaScript:alert(1)", "data:text/html,x")) check(Decision.Ignore, url)
+        for (url in listOf("https://apps.apple.com/app/id1", "https://play.google.com/store/apps/details?id=a", "market://details?id=a"))
+            assertTrue(url, LinkPolicy.isStore(url))
+        for (url in listOf("https://www.apple.com/", "https://play.google.com/books", "https://apps.apple.com.evil.org/"))
+            assertFalse(url, LinkPolicy.isStore(url))
     }
 
     @Test fun libraryIsSavedAndSearched() {

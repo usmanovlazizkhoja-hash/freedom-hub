@@ -63,6 +63,12 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(LinkPolicy.decide(URL(string: "https://a.com")!, mainFrame: true, tapped: false), .open)
         XCTAssertEqual(LinkPolicy.decide(URL(string: "http://a.com")!, mainFrame: true, tapped: false), .secure)
         XCTAssertEqual(LinkPolicy.decide(URL(string: "javascript:alert(1)")!, mainFrame: true, tapped: true), .ignore)
+        for store in ["https://apps.apple.com/app/id835599320", "https://itunes.apple.com/us/app/id1", "https://play.google.com/store/apps/details?id=a"] {
+            XCTAssertTrue(LinkPolicy.isStore(URL(string: store)), store)
+        }
+        for other in ["https://www.apple.com/", "https://play.google.com/books", "https://apps.apple.com.evil.org/"] {
+            XCTAssertFalse(LinkPolicy.isStore(URL(string: other)), other)
+        }
         XCTAssertTrue(LinkPolicy.isGoogleSignIn(URL(string: "https://accounts.google.com/v3/signin")))
     }
 

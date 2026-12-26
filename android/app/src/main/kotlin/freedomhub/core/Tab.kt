@@ -366,6 +366,11 @@ class Tab(val service: Service, url: String, private val browser: Browser, val o
     private inner class Client : WebViewClient() {
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             val target = request.url.toString()
+            // A site may not turn itself into a page of a store. From one page of a store to another is fine.
+            if (request.isForMainFrame && LinkPolicy.isStore(target) && !LinkPolicy.isStore(url)) {
+                if (request.hasGesture()) askToLeave(target)
+                return true
+            }
             return when (LinkPolicy.decide(target, request.isForMainFrame, request.hasGesture())) {
                 Decision.Open -> {
                     if (request.isForMainFrame) {

@@ -68,6 +68,13 @@ enum LinkPolicy {
         }
     }
 
+    /// The page of an app in a store. Sites send people there by themselves, and the phone then leaves Freedom Hub.
+    static func isStore(_ url: URL?) -> Bool {
+        guard let url, let host = url.host()?.lowercased() else { return false }
+        return ["apps.apple.com", "itunes.apple.com"].contains(host)
+            || host == "play.google.com" && url.path().hasPrefix("/store")
+    }
+
     /// Google refuses to sign people in inside embedded browsers.
     static func isGoogleSignIn(_ url: URL?) -> Bool {
         guard let host = url?.host()?.lowercased() else { return false }

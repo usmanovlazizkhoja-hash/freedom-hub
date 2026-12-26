@@ -68,6 +68,13 @@ object LinkPolicy {
             else -> if (tapped && mainFrame) Decision.AskToLeave else Decision.Ignore
         }
 
+    /** The page of an app in a store. Sites send people there by themselves, away from what they came for. */
+    fun isStore(url: String): Boolean = when (Address.host(url)) {
+        "apps.apple.com", "itunes.apple.com" -> true
+        "play.google.com" -> url.substringAfter("play.google.com").startsWith("/store")
+        else -> url.startsWith("market:", ignoreCase = true)
+    }
+
     /** Google refuses to sign people in inside embedded browsers. */
     fun isGoogleSignIn(url: String): Boolean = Address.host(url) in setOf("accounts.google.com", "accounts.youtube.com")
 }

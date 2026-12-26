@@ -89,6 +89,37 @@ final class CatalogueTests: XCTestCase {
         try await survey(Catalog.bundled().services.flatMap { [($0.id, $0.url, false), ($0.id, $0.url, true)] })
     }
 
+    /// TikTok covers its page with a card that leads to the App Store. What is under the card, and where does it lead?
+    func testTikTok() async throws {
+        let home = URL(string: "https://www.tiktok.com/")!
+        let card = """
+            const x = [...document.querySelectorAll('*')].find((e) => e.children.length === 0 && /full app experience/i.test(e.textContent))
+            let box = x; while (box && box.parentElement && box.parentElement !== document.body) box = box.parentElement
+            return box ? box.outerHTML.replace(/ d="[^"]*"/g, '').slice(0, 3500) : 'no card'
+            """
+        func press(_ words: String) -> String { """
+            const all = [...document.querySelectorAll('a, button, div, span')].filter((e) => \(words) && e.getBoundingClientRect().width > 0)
+            const one = all[all.length - 1]
+            one?.click()
+            await new Promise((done) => setTimeout(done, 7000))
+            return one ? one.outerHTML.replace(/ d="[^"]*"/g, '').slice(0, 300) : 'nothing to press'
+            """ }
+        try await survey([("tt", home, false), ("tt", home, true)]) { tab, name in
+            print("HUB card \(name): \(await ask(card, tab))")
+            print("HUB open \(name): \(await ask(press("/^open tiktok$/i.test(e.innerText || '')"), tab))")
+            print("HUB after open \(name): \(tab.leaving?.absoluteString ?? "-") \(await ask(Self.look, tab))")
+            await picture(name + "-open", tab)
+            print("HUB close \(name): \(await ask(press("/close/i.test((e.className || '') + (e.getAttribute('aria-label') || '') + (e.dataset.e2e || ''))"), tab))")
+            print("HUB after close \(name): \(await ask(Self.look, tab)) videos \(await ask("return JSON.stringify([...document.querySelectorAll('video')].map((v) => [v.paused, v.currentTime, v.videoWidth]))", tab))")
+            await picture(name + "-closed", tab)
+            print("HUB scroll \(name): " + (await ask("""
+                scrollBy(0, innerHeight); document.querySelectorAll('*').forEach((e) => { if (e.scrollHeight > e.clientHeight + 200) e.scrollBy(0, innerHeight) })
+                await new Promise((done) => setTimeout(done, 6000)); return location.href
+                """, tab)))
+            await picture(name + "-next", tab)
+        }
+    }
+
     /// What happens when a person presses "play" in Spotify, and what this window can do with protected music.
     func testSpotify() async throws {
         let song = URL(string: "https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT")!

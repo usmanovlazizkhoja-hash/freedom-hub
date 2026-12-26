@@ -307,17 +307,10 @@ extension Tab: WKNavigationDelegate {
         if action.shouldPerformDownload { return decisionHandler(.download, preferences) }
         let mainFrame = action.targetFrame?.isMainFrame ?? true
         let tapped = action.navigationType == .linkActivated
-        switch LinkPolicy.decide(target, mainFrame: mainFrame, tapped: tapped) {
+        switch decide(target, mainFrame: mainFrame, tapped: tapped) {
         case .open:
             if mainFrame { problem = nil }
-            // iOS may answer a tap on another site's link by opening that site's own app, past Freedom Hub
-            // and past the node. Loading the link ourselves keeps it here.
-            if tapped, action.targetFrame?.isMainFrame == true, target.host() != webView.url?.host() {
-                decisionHandler(.cancel, preferences)
-                webView.load(action.request)
-            } else {
-                decisionHandler(.allow, preferences)
-            }
+            decisionHandler(Self.allowHere, preferences)
         case .secure:
             decisionHandler(.cancel, preferences)
             if (action.request.httpMethod ?? "GET") == "GET", secured != target, let better = Address.secured(target) {
@@ -332,7 +325,19 @@ extension Tab: WKNavigationDelegate {
             decisionHandler(.cancel, preferences)
         case .ignore:
             decisionHandler(.cancel, preferences)
+            // A window that was opened only to lead to a store has nothing to show.
+            if mainFrame, opener != nil, !hasArrived, LinkPolicy.isStore(target) { browser?.close(self) }
         }
+    }
+
+    /// iOS may answer a link, a script or a redirect by opening the site's own app or the App Store, past Freedom Hub
+    /// and past the node. This answer of WebKit (_WKNavigationActionPolicyAllowWithoutTryingAppLink) keeps it here.
+    private static let allowHere = WKNavigationActionPolicy(rawValue: WKNavigationActionPolicy.allow.rawValue + 2) ?? .allow
+
+    /// A site may not send a person to a store by itself. From one page of a store to another is fine.
+    private func decide(_ target: URL, mainFrame: Bool, tapped: Bool) -> LinkPolicy.Decision {
+        if mainFrame, LinkPolicy.isStore(target), !LinkPolicy.isStore(url) { return tapped ? .askToLeave : .ignore }
+        return LinkPolicy.decide(target, mainFrame: mainFrame, tapped: tapped)
     }
 
     func webView(_ webView: WKWebView, decidePolicyFor response: WKNavigationResponse,
@@ -396,7 +401,7 @@ extension Tab: WKUIDelegate {
         guard let target = action.request.url else { return nil }
         // An empty address is normal here: many sign-in windows get theirs a moment later.
         let decision = target.absoluteString.isEmpty
-            ? .open : LinkPolicy.decide(target, mainFrame: true, tapped: action.navigationType == .linkActivated)
+            ? .open : decide(target, mainFrame: true, tapped: action.navigationType == .linkActivated)
         switch decision {
         case .open, .secure:
             if let popup = browser?.openPopup(from: self, url: target, configuration: configuration) { return popup }
