@@ -1,0 +1,9 @@
+#cloud-config
+write_files:
+- path: /usr/local/lib/freedomhub/users.txt
+  content: '@USERS@'
+- path: /usr/local/lib/freedomhub/install.sh
+  encoding: gz+b64
+  content: @INSTALL@
+runcmd:
+- [sh, /usr/local/lib/freedomhub/install.sh, setup]

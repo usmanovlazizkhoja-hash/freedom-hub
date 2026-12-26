@@ -71,7 +71,15 @@ jobs:
           systemd-analyze security freedomhub --no-pager | tail -1
           systemctl is-enabled freedomhub
           # Again, as an update: the same certificate and key go on working.
-          sudo env -i sh "$RUNNER_TEMP/page/install.sh"
+          # This time from the other form of the text, by cloud-init itself.
+          command -v cloud-init || sudo apt-get install -y cloud-init > /dev/null
+          sed 's/$/\r/' "$RUNNER_TEMP/page/cloud.yml" > cloud.yml
+          sudo cloud-init schema -c cloud.yml
+          sudo rm /usr/local/lib/freedomhub/*
+          sudo cloud-init single --name write_files --frequency always --file cloud.yml
+          sudo cloud-init single --name runcmd --frequency always --file cloud.yml
+          sudo cat /var/lib/cloud/instance/scripts/runcmd
+          sudo env -i sh /var/lib/cloud/instance/scripts/runcmd
           sleep 2; for i in $(seq 100); do [ "$(systemctl show -p ActiveState --value freedomhub-install)" = inactive ] && break; sleep 3; done
           sudo grep "node is installed" /var/lib/freedomhub-install/index.html
           R=$(open "me:$KEY" https://example.com); echo "after an update: $R"; [ "$R" = "200 200" ]

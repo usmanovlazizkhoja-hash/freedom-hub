@@ -30,11 +30,14 @@ packed = base64.b64encode(gzip.compress(script.encode(), 9, mtime=0)).decode()
 script = pathlib.Path("text.sh").read_text().replace("@INSTALL@", packed)
 # Hetzner takes 32 KiB. Oracle takes 32,000 bytes after base64.
 assert len(script) < 22_000, len(script)
+# The same in the other form, for fields that take only #cloud-config, such as "Cloud init script" of HOSTKEY.
+cloud = pathlib.Path("cloud.yml").read_text().replace("@INSTALL@", packed)
 out = pathlib.Path(sys.argv[1])
 (out / "install.sh").write_text(script)
 page = pathlib.Path("page.html").read_text()
 page = page.replace("/*QR*/", pathlib.Path("qrcode.js").read_text())
 page = page.replace("/*SCRIPT*/", json.dumps(script).replace("</", "<\\/"))
+page = page.replace("/*CLOUD*/", json.dumps(cloud).replace("</", "<\\/"))
 (out / "Freedom-Hub-Server.html").write_text(page)
 print("script", len(script), "bytes; page", len(page), "bytes")
 PY

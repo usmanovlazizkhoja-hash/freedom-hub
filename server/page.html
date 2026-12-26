@@ -38,6 +38,9 @@
     <p>Когда создаёте сервер, выберите систему Ubuntu 24.04. У HOSTKEY вставьте скопированный текст в поле «Post-install script» (раздел «Advanced options»). У Oracle в поле «Initialization script» перетащите сохранённый файл, у Hetzner вставьте скопированный текст в поле «Cloud config». Сервер всё установит сам.</p>
     <div class="row"><button id="save">Сохранить файл</button><button id="copy">Скопировать текст</button></div>
     <p class="note" id="copied" role="status"></p>
+    <p>Для поля «Cloud init script» у HOSTKEY нужен тот же текст в другом виде. Если заполняете оба поля, вставьте каждый в своё.</p>
+    <div class="row"><button id="cloud">Текст для «Cloud init script»</button></div>
+    <p class="note" id="cloudCopied" role="status"></p>
     <p class="quiet">Секретного ключа в файле и тексте нет, поэтому хостинг его не узнает.</p>
   </section>
 
@@ -78,6 +81,7 @@
 <script>
 "use strict";
 const SCRIPT = /*SCRIPT*/;
+const CLOUD = /*CLOUD*/;
 const $ = id => document.getElementById(id);
 
 // The key stays in this browser, so the page can be closed while the server is being made.
@@ -165,6 +169,9 @@ $("save").onclick = () => {
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   say("copied", "Файл freedom-hub-server.sh сохранён в «Загрузки».", true);
 };
+$("cloud").onclick = () => copy(CLOUD.replace("@USERS@", "me:" + sha256(key)))
+  ? say("cloudCopied", "Скопировано. Теперь вставьте текст в поле «Cloud init script».", true)
+  : say("cloudCopied", "Браузер не дал скопировать. Откройте эту страницу в Chrome или Edge.", false);
 $("code").onclick = () => copy(link($("ip").value.trim()))
   ? say("codeCopied", "Скопировано", true) : say("codeCopied", "Браузер не дал скопировать", false);
 $("probe").onclick = () => copy(probe($("ip").value.trim()))
